@@ -1,9 +1,37 @@
 # OpenSanum
 
+[![CI](https://github.com/LluisCV99/OpenSanum/actions/workflows/ci.yml/badge.svg)](https://github.com/LluisCV99/OpenSanum/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/LluisCV99/OpenSanum?include_prereleases&label=Release)](https://github.com/LluisCV99/OpenSanum/releases)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Get it on Obtainium](https://img.shields.io/badge/Get%20it%20on-Obtainium-6A5ACD?logo=android&logoColor=white)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22org.opensanum.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FLluisCV99%2FOpenSanum%22%2C%22author%22%3A%22LluisCV99%22%2C%22name%22%3A%22OpenSanum%22%7D)
 [![Support on PayPal](https://img.shields.io/badge/Support-PayPal-00457C?logo=paypal&logoColor=white)](https://paypal.me/yuisuschrist)
 
-OpenSanum is a local-first, privacy-focused personal health assistant and document vault for Android, powered on-device by **MedGemma 2 E4B** via **LiteRT-LM**.
+**OpenSanum** is a local-first, privacy-focused personal health vault, 3D anatomical explorer, and wearable analytics assistant for Android — powered completely on-device by **MedGemma 2 E4B** via **LiteRT-LM**.
+
+No cloud accounts, no telemetry, and no medical data ever leaves your phone.
+
+## Highlights
+- **3D Anatomical Atlas & Fast Index:** Interactive Google Filament 3D body (`neutral` / `male` / `female` shells + 14 internal organs) with crisp region boundaries, dynamic clinical status colors (*Injury*, *Condition*, *Discomfort*, *Documented*), and a collapsible non-3D Fast Index.
+- **On-Device Multimodal AI (Text + Vision):** Runs **MedGemma 2 E4B** locally on mobile GPU/CPU (`maxNumTokens = 8192`) with streaming, Markdown rendering, chat-driven anatomical filing, and automatic region image lookup when you ask about a body area.
+- **Wearable Importer & Smart Telemetry:** Import **Whoop**, **OpenStrap Edge**, and **Noop** exports (`.json`, `.csv`, `.tsv`, `.zip`, `.noopbak`) with interactive `7D` / `30D` / `90D` / `All` charts, an in-app format guide, and query-driven selective pulling (`HealthTelemetrySelector`) so unrelated chats never bloat the context window.
+- **Private Medical Document Vault:** Import PDFs, medical images, or ZIP archives with on-device ML Kit OCR, FTS4 + vector hybrid retrieval (`[E1]`, `[E2]` citations), and encrypted/checksummed ZIP v2 backups.
+- **Verifiable Air-Gapped Privacy:** The `offline` flavor physically strips `android.permission.INTERNET` from its manifest.
+- **7-Language UI:** English, Catalan, Spanish, French, German, Italian, and Portuguese.
+
+## Downloads & Quick Start
+
+Prebuilt `arm64-v8a` APKs and `SHA256SUMS.txt` are published on [GitHub Releases](https://github.com/LluisCV99/OpenSanum/releases) (also compatible with **Obtainium** for automatic updates):
+
+| Flavor | Package ID | `INTERNET` Permission | Local MCP Server | Best For |
+|---|---|---|---|---|
+| **`offline`** *(Recommended)* | `org.opensanum.app` | **Removed** | Not included | Strict air-gapped privacy |
+| **`connected`** | `org.opensanum.app.connected` | Included *(required by Android for loopback)* | Optional `127.0.0.1` only (off by default) | Connecting local MCP tools |
+
+### Setting up MedGemma 2 E4B (3 Steps)
+Model weights (`4.69 GB`) are not bundled in the APKs due to Google HAI-DEF redistribution terms:
+1. Download and install **`OpenSanum-*-offline.apk`** (or `connected`) from [Releases](https://github.com/LluisCV99/OpenSanum/releases).
+2. Accept Google's **HAI-DEF** terms on Hugging Face and download `medgemma-2-e4b-it.litertlm` from [`litert-community/medgemma-2-e4b-it-litert-lm`](https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm).
+3. Open OpenSanum → **Settings → Model Manager** and select the downloaded `.litertlm` file (verified automatically via SHA-256; works 100% offline afterward).
 
 ## System Requirements
 
@@ -25,13 +53,6 @@ OpenSanum is a local-first, privacy-focused personal health assistant and docume
 - `:core:anatomy3d` — Google Filament (`1.69.5`) 3D Anatomical Atlas with matte, faceless, sex-specific sculptural body shells (`neutral` / `male` / `female`), 14 watertight parametric internal organs, dynamic clinical status highlighting, and precision touch picking.
 - `:core:designsystem` — **Quiet Clinical Editorial** design system ([docs/design-system.md](docs/design-system.md)) with Dark (*Obsidian Slate*) and Light (*Warm Clinical Linen*) themes, offline-bundled `Lora` / `Plus Jakarta Sans` / `JetBrains Mono` typography, rich Markdown renderer, interactive Canvas trend charts with drag-scrubbing and sparklines, and safety/proposal primitives.
 - `:app` — Android composition root (`OpenSanumContainer`), WAL SQLite persistence (schema v3), LiteRT-LM GPU/CPU adapter with multimodal vision auto-lookup, ML Kit Latin OCR, 3D Anatomical Atlas & collapsible Fast Index, Health Connect importer, **Wearable Importer & Explorer** (Whoop CSV/ZIP/JSON, OpenStrap Edge & Noop `.json`/`.csv`/`.tsv`/`.zip`/`.noopbak` with in-app format guide), ZIP v2 backup/restore, local loopback MCP server (`connected` flavor only), and 7-language Compose UI (`ca`, `es`, `en`, `fr`, `de`, `it`, `pt`).
-
-## Downloads
-Prebuilt `offline` and `connected` APKs (along with `SHA256SUMS.txt`) are published on [GitHub Releases](https://github.com/LluisCV99/OpenSanum/releases):
-- **`offline` APK:** 100% air-gapped build (`INTERNET` permission removed, no MCP server).
-- **`connected` APK:** Adds the optional local-only `127.0.0.1` loopback MCP server (disabled by default).
-
-Model weights (`medgemma-2-e4b-it.litertlm`) are not included in release APKs; import them directly inside **Settings → Model Manager** or bundle them locally as split APKs below.
 
 ## Build & Verification
 Windows (PowerShell):
