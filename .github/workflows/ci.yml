@@ -11,10 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -23,5 +23,8 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Run quality gate, tests, lint, and debug builds
-        run: ./gradlew architectureCheck i18nParityCheck secretScanCheck :core:domain:test :core:application:test :app:testOfflineDebugUnitTest :app:testConnectedDebugUnitTest :app:lintOfflineDebug :app:lintConnectedDebug assembleOfflineDebug assembleConnectedDebug --no-daemon
+      - name: Run quality gate, unit tests, and lint
+        run: ./gradlew architectureCheck i18nParityCheck secretScanCheck :core:domain:test :core:application:test :app:testOfflineDebugUnitTest :app:testConnectedDebugUnitTest :app:lintOfflineDebug :app:lintConnectedDebug --no-daemon
+
+      - name: Build debug APKs
+        run: ./gradlew assembleOfflineDebug assembleConnectedDebug --no-daemon
