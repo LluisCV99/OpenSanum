@@ -519,97 +519,230 @@ def torso_half_width(y: float, sex: str) -> float:
     return 0.225
 
 
-def classify_body_triangle(cx: float, cy: float, cz: float, sex: str) -> str:
-    # 1. Head & neck (mapped cleanly onto the smooth mannequin head)
-    if cy >= 1.545:
-        if 1.615 <= cy <= 1.675 and cz > 0.045 and 0.012 <= abs(cx) <= 0.062:
-            return "eyes_right" if cx < 0 else "eyes_left"
-        if 1.595 <= cy <= 1.665 and abs(cx) >= 0.058 and -0.045 <= cz <= 0.040:
-            return "ears_right" if cx < 0 else "ears_left"
-        if 1.545 <= cy <= 1.605 and cz > 0.045 and abs(cx) <= 0.048:
+def arm_seam_x(y: float, sex: str) -> float:
+    """Straight diagonal anatomical sleeve seam from clavicle (y=1.44) to armpit (y=1.26)."""
+    if y < 1.25:
+        return 0.225
+    x_top = 0.120 if sex == "female" else 0.130
+    x_bot = 0.180 if sex == "female" else 0.195
+    t = (y - 1.26) / (1.44 - 1.26)
+    return x_bot + (x_top - x_bot) * t
+
+
+def _is_arm_pre_pose(px: float, py: float, sex: str) -> bool:
+    if py < 0.72:
+        return False
+    if py < 1.25:
+        return abs(px) > 0.225
+    if py <= 1.48:
+        return abs(px) > arm_seam_x(py, sex)
+    return False
+
+
+def clip_mesh_by_plane(positions, normals, tris, extra_positions, plane_fn, scope_fn):
+    """
+    Exact watertight triangle plane clipping.
+    Splits triangles crossing plane_fn(pre_p, posed_p) == 0 within scope_fn(pre_c, posed_c),
+    sharing edge-split vertices so neighboring triangles remain 100% crack-free.
+    """
+    pos = list(positions)
+    nrm = list(normals)
+    ext = list(extra_positions)
+    out_tris = []
+    edge_cache = {}
+
+    def get_split(u: int, v: int, du: float, dv: float) -> int:
+        key = (u, v) if u < v else (v, u)
+        cached = edge_cache.get(key)
+        if cached is not None:
+            return cached
+        t = du / (du - dv)
+        t = max(0.0, min(1.0, t))
+        pu, pv = pos[u], pos[v]
+        eu, ev = ext[u], ext[v]
+        nu, nv = nrm[u], nrm[v]
+        idx = len(pos)
+        pos.append((pu[0] + (pv[0] - pu[0]) * t, pu[1] + (pv[1] - pu[1]) * t, pu[2] + (pv[2] - pu[2]) * t))
+        ext.append((eu[0] + (ev[0] - eu[0]) * t, eu[1] + (ev[1] - eu[1]) * t, eu[2] + (ev[2] - eu[2]) * t))
+        nrm.append(_normalize((nu[0] + (nv[0] - nu[0]) * t, nu[1] + (nv[1] - nu[1]) * t, nu[2] + (nv[2] - nu[2]) * t)))
+        edge_cache[key] = idx
+        return idx
+
+    eps = 1e-5
+    for ia, ib, ic in tris:
+        pa, pb, pc = pos[ia], pos[ib], pos[ic]
+        ea, eb, ec = ext[ia], ext[ib], ext[ic]
+        posed_c = ((pa[0] + pb[0] + pc[0]) / 3.0, (pa[1] + pb[1] + pc[1]) / 3.0, (pa[2] + pb[2] + pc[2]) / 3.0)
+        pre_c = ((ea[0] + eb[0] + ec[0]) / 3.0, (ea[1] + eb[1] + ec[1]) / 3.0, (ea[2] + eb[2] + ec[2]) / 3.0)
+        if not scope_fn(pre_c, posed_c):
+            out_tris.append((ia, ib, ic))
+            continue
+
+        da = plane_fn(ea, pa)
+        db = plane_fn(eb, pb)
+        dc = plane_fn(ec, pc)
+        if abs(da) < eps:
+            da = 0.0
+        if abs(db) < eps:
+            db = 0.0
+        if abs(dc) < eps:
+            dc = 0.0
+
+        if (da >= 0.0 and db >= 0.0 and dc >= 0.0) or (da <= 0.0 and db <= 0.0 and dc <= 0.0):
+            out_tris.append((ia, ib, ic))
+            continue
+
+        # Case 1: exactly one vertex lies on the plane, the other two straddle it
+        zero_rot = None
+        if da == 0.0 and db * dc < 0.0:
+            zero_rot = (ia, ib, ic, db, dc)
+        elif db == 0.0 and dc * da < 0.0:
+            zero_rot = (ib, ic, ia, dc, da)
+        elif dc == 0.0 and da * db < 0.0:
+            zero_rot = (ic, ia, ib, da, db)
+
+        if zero_rot is not None:
+            v0, v1, v2, d1, d2 = zero_rot
+            m12 = get_split(v1, v2, d1, d2)
+            out_tris.append((v0, v1, m12))
+            out_tris.append((v0, m12, v2))
+            continue
+
+        # Case 2: one lone vertex on one side, two on the other
+        if da * db < 0.0 and da * dc < 0.0:
+            v0, v1, v2, d0, d1, d2 = ia, ib, ic, da, db, dc
+        elif db * da < 0.0 and db * dc < 0.0:
+            v0, v1, v2, d0, d1, d2 = ib, ic, ia, db, dc, da
+        else:
+            v0, v1, v2, d0, d1, d2 = ic, ia, ib, dc, da, db
+
+        m01 = get_split(v0, v1, d0, d1)
+        m02 = get_split(v0, v2, d0, d2)
+        out_tris.append((v0, m01, m02))
+        out_tris.append((m01, v1, v2))
+        out_tris.append((m01, v2, m02))
+
+    out_tris = [(a, b, c) for a, b, c in out_tris if a != b and b != c and c != a]
+    return pos, nrm, out_tris, ext
+
+
+def classify_body_triangle(
+    pre_cx: float, pre_cy: float, pre_cz: float,
+    posed_cx: float, posed_cy: float, posed_cz: float,
+    sex: str,
+) -> str:
+    # 1. Head & neck
+    if pre_cy >= 1.545:
+        if 1.615 <= pre_cy <= 1.675 and pre_cz > 0.045 and 0.012 <= abs(pre_cx) <= 0.062:
+            return "eyes_right" if pre_cx < 0 else "eyes_left"
+        if 1.595 <= pre_cy <= 1.665 and abs(pre_cx) >= 0.058 and -0.045 <= pre_cz <= 0.040:
+            return "ears_right" if pre_cx < 0 else "ears_left"
+        if 1.545 <= pre_cy <= 1.605 and pre_cz > 0.045 and abs(pre_cx) <= 0.048:
             return "oral_dental"
         return "head_neck"
 
-    if 1.445 <= cy < 1.545 and abs(cx) <= 0.095:
+    if 1.445 <= pre_cy < 1.545 and abs(pre_cx) <= 0.105:
         return "cervical_spine"
 
-    # 2. Upper limbs
-    arm_threshold = torso_half_width(cy, sex)
-    if cy >= 0.72 and abs(cx) > arm_threshold:
-        side = "right" if cx < 0 else "left"
-        shoulder_anchor = (-0.175 if sex != "female" else -0.155, 1.41)
-        if cx > 0:
-            shoulder_anchor = (-shoulder_anchor[0], shoulder_anchor[1])
-        dist = math.hypot(cx - shoulder_anchor[0], cy - shoulder_anchor[1])
-        if cy >= 1.325 and dist < 0.115:
+    # 2. Upper limbs (clean sleeve cut + straight horizontal posed-Y cuffs)
+    if _is_arm_pre_pose(pre_cx, pre_cy, sex):
+        side = "right" if pre_cx < 0 else "left"
+        if posed_cy >= 1.295:
             return f"shoulder_{side}"
-        if cy >= 1.16:
+        if posed_cy >= 1.075:
             return f"upper_arm_{side}"
-        if cy >= 1.07:
+        if posed_cy >= 0.985:
             return f"elbow_{side}"
         return f"forearm_wrist_hand_{side}"
 
     # 3. Torso (Thorax, Abdomen, Pelvis)
-    if cy >= 1.20:
-        if cz < -0.025 and abs(cx) <= 0.072:
+    if pre_cy >= 1.200:
+        if pre_cz < -0.025 and abs(pre_cx) <= 0.072:
             return "thoracic_spine"
-        if cz > 0.055 and 1.22 <= cy <= 1.37 and 0.022 <= abs(cx) <= 0.135:
-            return "breast_right" if cx < 0 else "breast_left"
+        if pre_cz > 0.055 and 1.225 <= pre_cy <= 1.370 and 0.022 <= abs(pre_cx) <= 0.135:
+            return "breast_right" if pre_cx < 0 else "breast_left"
         return "chest_wall"
 
-    if cy >= 0.975:
-        if cz < -0.030 and abs(cx) <= 0.075:
+    if pre_cy >= 0.975:
+        if pre_cz < -0.030 and abs(pre_cx) <= 0.072:
             return "lumbar_spine"
         return "abdominal_wall"
 
-    if cy >= 0.815:
-        if cz < -0.040 and abs(cx) <= 0.075:
+    if pre_cy >= 0.815:
+        if pre_cz < -0.040 and abs(pre_cx) <= 0.072:
             return "sacrum"
-        if cy <= 0.945 and abs(cx) >= 0.120:
-            return "hip_right" if cx < 0 else "hip_left"
+        if abs(pre_cx) >= 0.125:
+            return "hip_right" if pre_cx < 0 else "hip_left"
         return "pelvis"
 
     # 4. Lower limbs
-    side = "right" if cx < 0 else "left"
-    if cy >= 0.535:
+    side = "right" if pre_cx < 0 else "left"
+    if pre_cy >= 0.535:
         return f"thigh_{side}"
-    if cy >= 0.420:
+    if pre_cy >= 0.420:
         return f"knee_{side}"
     return f"lower_leg_ankle_foot_{side}"
 
 
-def _smooth_region_boundaries(tris, tri_regions, passes: int = 2):
-    """Smooths jagged triangle borders between anatomical regions by edge-neighbor majority vote."""
-    edge_to_tris = defaultdict(list)
-    for ti, (a, b, c) in enumerate(tris):
-        for u, v in ((a, b), (b, c), (c, a)):
-            edge_to_tris[(min(u, v), max(u, v))].append(ti)
+def _clip_all_region_planes(positions, normals, tris, pre_pose_pos, sex: str):
+    """Clips mesh triangles along all region boundary planes for razor-straight borders."""
+    pos, nrm, cur_tris, pre = positions, normals, tris, pre_pose_pos
 
-    neighbors = [[] for _ in range(len(tris))]
-    for t_list in edge_to_tris.values():
-        if len(t_list) == 2:
-            t0, t1 = t_list
-            neighbors[t0].append(t1)
-            neighbors[t1].append(t0)
+    # 1. Straight sleeve seams (Left and Right shoulders vs torso) in pre-pose space
+    for sign in (-1.0, 1.0):
+        pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+            pos, nrm, cur_tris, pre,
+            plane_fn=lambda e, p, s=sign: (e[0] * s) - arm_seam_x(e[1], sex),
+            scope_fn=lambda ec, pc, s=sign: 1.24 <= ec[1] <= 1.48 and ec[0] * s > 0.08,
+        )
 
-    counts = Counter(tri_regions)
-    cur = list(tri_regions)
-    for _ in range(passes):
-        nxt = list(cur)
-        for ti, nbrs in enumerate(neighbors):
-            if len(nbrs) < 2:
-                continue
-            r_cur = cur[ti]
-            if counts[r_cur] <= 1:
-                continue
-            nbr_counts = Counter(cur[n] for n in nbrs)
-            best_r, best_cnt = nbr_counts.most_common(1)[0]
-            if best_r != r_cur and best_cnt >= 2:
-                nxt[ti] = best_r
-                counts[r_cur] -= 1
-                counts[best_r] += 1
-        cur = nxt
-    return cur
+    # 2. Straight horizontal arm cuffs in posed space (strictly on arm triangles)
+    for y_cut in (1.295, 1.075, 0.985):
+        pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+            pos, nrm, cur_tris, pre,
+            plane_fn=lambda e, p, yc=y_cut: p[1] - yc,
+            scope_fn=lambda ec, pc: _is_arm_pre_pose(ec[0], ec[1], sex),
+        )
+
+    # 3. Straight horizontal body/leg cuts
+    pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+        pos, nrm, cur_tris, pre,
+        plane_fn=lambda e, p: e[1] - 1.545,
+        scope_fn=lambda ec, pc: 1.48 <= ec[1] <= 1.62,
+    )
+    pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+        pos, nrm, cur_tris, pre,
+        plane_fn=lambda e, p: e[1] - 1.445,
+        scope_fn=lambda ec, pc: not _is_arm_pre_pose(ec[0], ec[1], sex) and 1.38 <= ec[1] <= 1.52,
+    )
+    for y_cut in (1.200, 0.975, 0.815):
+        pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+            pos, nrm, cur_tris, pre,
+            plane_fn=lambda e, p, yc=y_cut: e[1] - yc,
+            scope_fn=lambda ec, pc, yc=y_cut: not _is_arm_pre_pose(ec[0], ec[1], sex) and abs(ec[1] - yc) < 0.12,
+        )
+    for y_cut in (0.535, 0.420):
+        pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+            pos, nrm, cur_tris, pre,
+            plane_fn=lambda e, p, yc=y_cut: e[1] - yc,
+            scope_fn=lambda ec, pc, yc=y_cut: abs(ec[1] - yc) < 0.10,
+        )
+
+    # 4. Straight hip & spine vertical cuts
+    for x_cut in (-0.125, 0.125):
+        pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+            pos, nrm, cur_tris, pre,
+            plane_fn=lambda e, p, xc=x_cut: e[0] - xc,
+            scope_fn=lambda ec, pc: not _is_arm_pre_pose(ec[0], ec[1], sex) and 0.815 <= ec[1] < 0.975 and ec[2] >= -0.04,
+        )
+    for x_cut in (-0.072, 0.072):
+        pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+            pos, nrm, cur_tris, pre,
+            plane_fn=lambda e, p, xc=x_cut: e[0] - xc,
+            scope_fn=lambda ec, pc: not _is_arm_pre_pose(ec[0], ec[1], sex) and 0.815 <= ec[1] < 1.445 and ec[2] < -0.025,
+        )
+
+    return pos, nrm, cur_tris, pre
 
 
 def build_body_shell_parts(sex: str, lod: int):
@@ -618,16 +751,23 @@ def build_body_shell_parts(sex: str, lod: int):
     positions, normals, tris, pre_pose_pos = decimate_mesh(
         positions, normals, tris, cell_size=cell, extra_positions=pre_pose_pos
     )
+    positions, normals, tris, pre_pose_pos = _clip_all_region_planes(
+        positions, normals, tris, pre_pose_pos, sex
+    )
 
     tri_regions = []
     for ia, ib, ic in tris:
-        pa, pb, pc = pre_pose_pos[ia], pre_pose_pos[ib], pre_pose_pos[ic]
-        cx = (pa[0] + pb[0] + pc[0]) / 3.0
-        cy = (pa[1] + pb[1] + pc[1]) / 3.0
-        cz = (pa[2] + pb[2] + pc[2]) / 3.0
-        tri_regions.append(classify_body_triangle(cx, cy, cz, sex))
-
-    tri_regions = _smooth_region_boundaries(tris, tri_regions, passes=2)
+        pa, pb, pc = positions[ia], positions[ib], positions[ic]
+        ea, eb, ec = pre_pose_pos[ia], pre_pose_pos[ib], pre_pose_pos[ic]
+        posed_cx = (pa[0] + pb[0] + pc[0]) / 3.0
+        posed_cy = (pa[1] + pb[1] + pc[1]) / 3.0
+        posed_cz = (pa[2] + pb[2] + pc[2]) / 3.0
+        pre_cx = (ea[0] + eb[0] + ec[0]) / 3.0
+        pre_cy = (ea[1] + eb[1] + ec[1]) / 3.0
+        pre_cz = (ea[2] + eb[2] + ec[2]) / 3.0
+        tri_regions.append(
+            classify_body_triangle(pre_cx, pre_cy, pre_cz, posed_cx, posed_cy, posed_cz, sex)
+        )
 
     buckets = {name: [] for name in CANONICAL_SHELL_NODES}
     for tri, region in zip(tris, tri_regions):
