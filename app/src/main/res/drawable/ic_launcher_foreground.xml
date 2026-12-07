@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <!-- Minimalist protective shield inside 66dp safe zone -->
+  <path
+      android:fillColor="#FFFFFF"
+      android:fillAlpha="0.16"
+      android:strokeColor="#FFFFFF"
+      android:strokeWidth="3.2"
+      android:strokeLineJoin="round"
+      android:pathData="M54,28 L74,36.5 V53 C74,66.5 65.5,76.5 54,80.5 C42.5,76.5 34,66.5 34,53 V36.5 Z" />
+  <!-- Crisp ECG pulse wave mark -->
+  <path
+      android:fillColor="@android:color/transparent"
+      android:strokeColor="#B7F0E1"
+      android:strokeWidth="3.6"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M39,55 L46.5,55 L50.5,43.5 L55.5,64.5 L60,49 L63.5,55 L69,55" />
+</vector>
