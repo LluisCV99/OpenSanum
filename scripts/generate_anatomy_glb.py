@@ -149,13 +149,16 @@ def signed_volume(positions, triangles) -> float:
     return vol / 6.0
 
 
-def decimate_mesh(positions, normals, triangles, cell_size: float):
-    """Fast grid-based vertex clustering preserving smooth normals."""
+def decimate_mesh(positions, normals, triangles, cell_size: float, extra_positions=None):
+    """Fast grid-based vertex clustering preserving smooth normals (and optional pre-pose coords)."""
     if cell_size <= 0.0:
+        if extra_positions is not None:
+            return positions, normals, triangles, extra_positions
         return positions, normals, triangles
     cell_map = {}
     old_to_new = [0] * len(positions)
     accum_pos = []
+    accum_extra = [] if extra_positions is not None else None
     accum_nrm = []
     accum_cnt = []
 
@@ -165,6 +168,9 @@ def decimate_mesh(positions, normals, triangles, cell_size: float):
             idx = len(accum_pos)
             cell_map[key] = idx
             accum_pos.append([px, py, pz])
+            if accum_extra is not None:
+                ex, ey, ez = extra_positions[i]
+                accum_extra.append([ex, ey, ez])
             nx, ny, nz = normals[i]
             accum_nrm.append([nx, ny, nz])
             accum_cnt.append(1)
@@ -173,6 +179,11 @@ def decimate_mesh(positions, normals, triangles, cell_size: float):
             accum_pos[idx][0] += px
             accum_pos[idx][1] += py
             accum_pos[idx][2] += pz
+            if accum_extra is not None:
+                ex, ey, ez = extra_positions[i]
+                accum_extra[idx][0] += ex
+                accum_extra[idx][1] += ey
+                accum_extra[idx][2] += ez
             nx, ny, nz = normals[i]
             accum_nrm[idx][0] += nx
             accum_nrm[idx][1] += ny
@@ -195,6 +206,9 @@ def decimate_mesh(positions, normals, triangles, cell_size: float):
             continue
         seen_tris.add(tri_key)
         new_tris.append((na, nb, nc))
+    if accum_extra is not None:
+        new_extra = [(p[0] / c, p[1] / c, p[2] / c) for p, c in zip(accum_extra, accum_cnt)]
+        return new_positions, new_normals, new_tris, new_extra
     return new_positions, new_normals, new_tris
 
 
@@ -278,10 +292,90 @@ def _make_mannequin_head(
     return positions, normals, tris
 
 
-def load_makehuman_body(sex: str):
+def _apply_relaxed_arm_pose(positions, tris, sex: str):
     """
-    Loads MakeHuman CC0 body mesh below y = 1.500 and joins it cleanly with the
-    100% smooth, featureless sculptural mannequin head.
+    Smoothly adducts both arms inward from the wide MakeHuman A-pose into a
+    natural, relaxed standing posture using harmonic Laplacian skinning weights
+    around the shoulder pivots. Returns posed positions (same vertex count/order).
+    """
+    n_verts = len(positions)
+    neighbors = [set() for _ in range(n_verts)]
+    for a, b, c in tris:
+        neighbors[a].update((b, c))
+        neighbors[b].update((a, c))
+        neighbors[c].update((a, b))
+    adj = [list(s) for s in neighbors]
+
+    sx = 0.184 if sex == "male" else (0.165 if sex == "female" else 0.175)
+    sy = 1.395 if sex == "male" else (1.375 if sex == "female" else 1.385)
+    sz = -0.008 if sex == "male" else (-0.020 if sex == "female" else -0.014)
+    theta_deg = 27.5 if sex == "male" else (25.5 if sex == "female" else 26.5)
+    theta_rad = math.radians(theta_deg)
+
+    posed = [list(p) for p in positions]
+
+    for sign in (-1.0, 1.0):
+        weights = [0.0] * n_verts
+        pinned = [False] * n_verts
+        for i, (px, py, pz) in enumerate(positions):
+            x_side = px * sign
+            if x_side <= 0.0 or py < 0.72:
+                weights[i] = 0.0
+                pinned[i] = True
+            elif (py >= 1.44 and x_side <= 0.115) or (
+                py < 1.26 and x_side <= 0.230
+            ) or (
+                1.26 <= py < 1.44 and x_side <= torso_half_width(py, sex) - 0.012
+            ):
+                weights[i] = 0.0
+                pinned[i] = True
+            elif x_side >= sx + 0.085:
+                weights[i] = 1.0
+                pinned[i] = True
+            else:
+                weights[i] = _smoothstep(sx - 0.02, sx + 0.07, x_side)
+
+        # Harmonic Laplacian smoothing over unpinned shoulder/axilla transition verts
+        free_verts = [i for i in range(n_verts) if not pinned[i] and adj[i]]
+        for _ in range(45):
+            for i in free_verts:
+                nbrs = adj[i]
+                weights[i] = sum(weights[j] for j in nbrs) / len(nbrs)
+
+        piv_x = sign * sx
+        for i, w in enumerate(weights):
+            if w <= 1e-4:
+                continue
+            px, py, pz = positions[i]
+            ang = w * theta_rad
+            ca = math.cos(ang)
+            sa = math.sin(ang)
+            dx = px - piv_x
+            dy = py - sy
+            if sign > 0.0:
+                nx = piv_x + (dx * ca + dy * sa)
+                ny = sy + (-dx * sa + dy * ca)
+            else:
+                nx = piv_x + (dx * ca - dy * sa)
+                ny = sy + (dx * sa + dy * ca)
+
+            # Gentle secondary forward-Z relaxation on forearm/hand so hands hang along thighs
+            nz = pz
+            if py < 1.22 and w > 0.90:
+                z_relax = 0.28 * _smoothstep(1.22, 1.00, py) * w
+                nz = pz + (sz - pz) * z_relax
+
+            posed[i][0] = nx
+            posed[i][1] = ny
+            posed[i][2] = nz
+
+    return [tuple(p) for p in posed]
+
+
+def load_makehuman_body(sex: str, return_pre_pose: bool = False):
+    """
+    Loads MakeHuman CC0 body mesh below y = 1.500, welds the 100% smooth
+    sculptural mannequin head, and applies a natural relaxed arm pose.
     """
     obj_path = download_cached(MAKEHUMAN_BASE_URL, "base.obj")
     verts = []
@@ -404,23 +498,25 @@ def load_makehuman_body(sex: str):
     # Remove any degenerate triangles created by snapping multiple body verts to one head ring vert
     combined_tris = [(a, b, c) for a, b, c in combined_tris if a != b and b != c and c != a]
 
-    combined_nrm = compute_smooth_normals(combined_pos, combined_tris)
-    return combined_pos, combined_nrm, combined_tris
+    pre_pose_pos = list(combined_pos)
+    posed_pos = _apply_relaxed_arm_pose(pre_pose_pos, combined_tris, sex)
+    combined_nrm = compute_smooth_normals(posed_pos, combined_tris)
+    if return_pre_pose:
+        return posed_pos, combined_nrm, combined_tris, pre_pose_pos
+    return posed_pos, combined_nrm, combined_tris
 
 
 def torso_half_width(y: float, sex: str) -> float:
-    """Returns approximate anatomical half-width of torso vs A-pose arms."""
+    """Returns approximate anatomical half-width of torso/hips vs A-pose arms."""
     if y >= 1.44:
-        return 0.11
-    if y >= 1.32:
-        t = (1.44 - y) / 0.12
-        base = 0.165 if sex != "female" else 0.145
-        return 0.11 + (base - 0.11) * t
+        return 0.115
+    if y >= 1.30:
+        t = (1.44 - y) / 0.14
+        base = 0.175 if sex != "female" else 0.155
+        return 0.115 + (base - 0.115) * t
     if y >= 1.15:
-        return 0.172 if sex != "female" else 0.152
-    if y >= 0.96:
-        return 0.160 if sex != "female" else 0.145
-    return 0.185
+        return 0.210
+    return 0.225
 
 
 def classify_body_triangle(cx: float, cy: float, cz: float, sex: str) -> str:
@@ -517,13 +613,15 @@ def _smooth_region_boundaries(tris, tri_regions, passes: int = 2):
 
 
 def build_body_shell_parts(sex: str, lod: int):
-    positions, normals, tris = load_makehuman_body(sex)
+    positions, normals, tris, pre_pose_pos = load_makehuman_body(sex, return_pre_pose=True)
     cell = 0.011 if lod == 0 else 0.017
-    positions, normals, tris = decimate_mesh(positions, normals, tris, cell_size=cell)
+    positions, normals, tris, pre_pose_pos = decimate_mesh(
+        positions, normals, tris, cell_size=cell, extra_positions=pre_pose_pos
+    )
 
     tri_regions = []
     for ia, ib, ic in tris:
-        pa, pb, pc = positions[ia], positions[ib], positions[ic]
+        pa, pb, pc = pre_pose_pos[ia], pre_pose_pos[ib], pre_pose_pos[ic]
         cx = (pa[0] + pb[0] + pc[0]) / 3.0
         cy = (pa[1] + pb[1] + pc[1]) / 3.0
         cz = (pa[2] + pb[2] + pc[2]) / 3.0
