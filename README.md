@@ -26,6 +26,13 @@ OpenSanum is a local-first, privacy-focused personal health assistant and docume
 - `:core:designsystem` — **Quiet Clinical Editorial** design system ([docs/design-system.md](docs/design-system.md)) with Dark (*Obsidian Slate*) and Light (*Warm Clinical Linen*) themes, offline-bundled `Lora` / `Plus Jakarta Sans` / `JetBrains Mono` typography, rich Markdown renderer, interactive Canvas trend charts with drag-scrubbing and sparklines, and safety/proposal primitives.
 - `:app` — Android composition root (`OpenSanumContainer`), WAL SQLite persistence (schema v3), LiteRT-LM GPU/CPU adapter with multimodal vision auto-lookup, ML Kit Latin OCR, 3D Anatomical Atlas & collapsible Fast Index, Health Connect importer, **Wearable Importer & Explorer** (Whoop CSV/ZIP/JSON, OpenStrap Edge & Noop `.json`/`.csv`/`.tsv`/`.zip`/`.noopbak` with in-app format guide), ZIP v2 backup/restore, local loopback MCP server (`connected` flavor only), and 7-language Compose UI (`ca`, `es`, `en`, `fr`, `de`, `it`, `pt`).
 
+## Downloads
+Prebuilt `offline` and `connected` APKs (along with `SHA256SUMS.txt`) are published on [GitHub Releases](https://github.com/LluisCV99/OpenSanum/releases):
+- **`offline` APK:** 100% air-gapped build (`INTERNET` permission removed, no MCP server).
+- **`connected` APK:** Adds the optional local-only `127.0.0.1` loopback MCP server (disabled by default).
+
+Model weights (`medgemma-2-e4b-it.litertlm`) are not included in release APKs; import them directly inside **Settings → Model Manager** or bundle them locally as split APKs below.
+
 ## Build & Verification
 Windows (PowerShell):
 ```powershell

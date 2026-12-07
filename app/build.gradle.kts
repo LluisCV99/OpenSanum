@@ -8,13 +8,49 @@ android {
     namespace = "org.opensanum.app"
     compileSdk = 36
 
+    val releaseVersionName = (findProperty("opensanumVersionName") as? String)
+        ?.trim()
+        ?.removePrefix("v")
+        ?.ifBlank { null }
+        ?: "1.0.0-rc1"
+
     defaultConfig {
         applicationId = "org.opensanum.app"
         minSdk = 28
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0.0-rc1"
+        versionName = releaseVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    val keystorePath = System.getenv("OPENSANUM_KEYSTORE_PATH")
+    val keystorePassword = System.getenv("OPENSANUM_KEYSTORE_PASSWORD")
+    val keyAliasEnv = System.getenv("OPENSANUM_KEY_ALIAS")
+    val keyPasswordEnv = System.getenv("OPENSANUM_KEY_PASSWORD")
+    val hasReleaseSigning = !keystorePath.isNullOrBlank() &&
+        !keystorePassword.isNullOrBlank() &&
+        !keyAliasEnv.isNullOrBlank() &&
+        !keyPasswordEnv.isNullOrBlank() &&
+        file(keystorePath).exists()
+
+    if (hasReleaseSigning) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(keystorePath!!)
+                storePassword = keystorePassword
+                keyAlias = keyAliasEnv
+                keyPassword = keyPasswordEnv
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
 
     flavorDimensions += "connectivity"
