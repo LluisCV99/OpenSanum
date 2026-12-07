@@ -641,9 +641,6 @@ def classify_body_triangle(
             return "oral_dental"
         return "head_neck"
 
-    if 1.445 <= pre_cy < 1.545 and abs(pre_cx) <= 0.105:
-        return "cervical_spine"
-
     # 2. Upper limbs (clean sleeve cut + straight horizontal posed-Y cuffs)
     if _is_arm_pre_pose(pre_cx, pre_cy, sex):
         side = "right" if pre_cx < 0 else "left"
@@ -655,21 +652,24 @@ def classify_body_triangle(
             return f"elbow_{side}"
         return f"forearm_wrist_hand_{side}"
 
+    if 1.445 <= pre_cy < 1.545:
+        return "cervical_spine"
+
     # 3. Torso (Thorax, Abdomen, Pelvis)
     if pre_cy >= 1.200:
-        if pre_cz < -0.025 and abs(pre_cx) <= 0.072:
+        if pre_cz < 0.0 and abs(pre_cx) <= 0.072:
             return "thoracic_spine"
-        if pre_cz > 0.055 and 1.225 <= pre_cy <= 1.370 and 0.022 <= abs(pre_cx) <= 0.135:
+        if pre_cz > 0.0 and 1.225 <= pre_cy <= 1.370 and 0.022 <= abs(pre_cx) <= 0.135:
             return "breast_right" if pre_cx < 0 else "breast_left"
         return "chest_wall"
 
     if pre_cy >= 0.975:
-        if pre_cz < -0.030 and abs(pre_cx) <= 0.072:
+        if pre_cz < 0.0 and abs(pre_cx) <= 0.072:
             return "lumbar_spine"
         return "abdominal_wall"
 
     if pre_cy >= 0.815:
-        if pre_cz < -0.040 and abs(pre_cx) <= 0.072:
+        if pre_cz < 0.0 and abs(pre_cx) <= 0.072:
             return "sacrum"
         if abs(pre_cx) >= 0.125:
             return "hip_right" if pre_cx < 0 else "hip_left"
@@ -685,10 +685,10 @@ def classify_body_triangle(
 
 
 def _clip_all_region_planes(positions, normals, tris, pre_pose_pos, sex: str):
-    """Clips mesh triangles along all region boundary planes for razor-straight borders."""
+    """Clips mesh triangles along all 35 region boundary planes for razor-straight borders."""
     pos, nrm, cur_tris, pre = positions, normals, tris, pre_pose_pos
 
-    # 1. Straight sleeve seams (Left and Right shoulders vs torso) in pre-pose space
+    # 1. Straight sleeve seams (Left and Right shoulders vs torso/neck) in pre-pose space
     for sign in (-1.0, 1.0):
         pos, nrm, cur_tris, pre = clip_mesh_by_plane(
             pos, nrm, cur_tris, pre,
@@ -704,7 +704,7 @@ def _clip_all_region_planes(positions, normals, tris, pre_pose_pos, sex: str):
             scope_fn=lambda ec, pc: _is_arm_pre_pose(ec[0], ec[1], sex),
         )
 
-    # 3. Straight horizontal body/leg cuts
+    # 3. Straight horizontal body & leg band cuts (non-arm)
     pos, nrm, cur_tris, pre = clip_mesh_by_plane(
         pos, nrm, cur_tris, pre,
         plane_fn=lambda e, p: e[1] - 1.545,
@@ -728,19 +728,69 @@ def _clip_all_region_planes(positions, normals, tris, pre_pose_pos, sex: str):
             scope_fn=lambda ec, pc, yc=y_cut: abs(ec[1] - yc) < 0.10,
         )
 
-    # 4. Straight hip & spine vertical cuts
+    # 4. Anterior/Posterior torso midline plane (z = 0.0) so breast & spine cuts stay strictly per hemisphere
+    pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+        pos, nrm, cur_tris, pre,
+        plane_fn=lambda e, p: e[2],
+        scope_fn=lambda ec, pc: not _is_arm_pre_pose(ec[0], ec[1], sex) and 0.815 <= ec[1] < 1.445 and abs(ec[2]) < 0.08,
+    )
+
+    # 5. Breast straight box cuts (anterior thorax: 1.200 <= y < 1.445, z > 0.0, not arm)
+    for y_cut in (1.225, 1.370):
+        pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+            pos, nrm, cur_tris, pre,
+            plane_fn=lambda e, p, yc=y_cut: e[1] - yc,
+            scope_fn=lambda ec, pc: not _is_arm_pre_pose(ec[0], ec[1], sex) and 1.200 <= ec[1] < 1.445 and ec[2] > 0.0,
+        )
+    for x_cut in (-0.135, -0.022, 0.022, 0.135):
+        pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+            pos, nrm, cur_tris, pre,
+            plane_fn=lambda e, p, xc=x_cut: e[0] - xc,
+            scope_fn=lambda ec, pc: not _is_arm_pre_pose(ec[0], ec[1], sex) and 1.225 <= ec[1] <= 1.370 and ec[2] > 0.0,
+        )
+
+    # 6. Hip vertical cuts (full pelvis band front & back)
     for x_cut in (-0.125, 0.125):
         pos, nrm, cur_tris, pre = clip_mesh_by_plane(
             pos, nrm, cur_tris, pre,
             plane_fn=lambda e, p, xc=x_cut: e[0] - xc,
-            scope_fn=lambda ec, pc: not _is_arm_pre_pose(ec[0], ec[1], sex) and 0.815 <= ec[1] < 0.975 and ec[2] >= -0.04,
+            scope_fn=lambda ec, pc: not _is_arm_pre_pose(ec[0], ec[1], sex) and 0.815 <= ec[1] < 0.975,
         )
+
+    # 7. Spine vertical cuts (full posterior torso: 0.815 <= y < 1.445, z < 0.0)
     for x_cut in (-0.072, 0.072):
         pos, nrm, cur_tris, pre = clip_mesh_by_plane(
             pos, nrm, cur_tris, pre,
             plane_fn=lambda e, p, xc=x_cut: e[0] - xc,
-            scope_fn=lambda ec, pc: not _is_arm_pre_pose(ec[0], ec[1], sex) and 0.815 <= ec[1] < 1.445 and ec[2] < -0.025,
+            scope_fn=lambda ec, pc: not _is_arm_pre_pose(ec[0], ec[1], sex) and 0.815 <= ec[1] < 1.445 and ec[2] < 0.0,
         )
+
+    # 8. Head sub-region straight cuts (y >= 1.545)
+    for y_cut in (1.595, 1.605, 1.615, 1.665, 1.675):
+        pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+            pos, nrm, cur_tris, pre,
+            plane_fn=lambda e, p, yc=y_cut: e[1] - yc,
+            scope_fn=lambda ec, pc: ec[1] >= 1.545,
+        )
+    for x_cut in (-0.062, -0.058, -0.048, -0.012, 0.012, 0.048, 0.058, 0.062):
+        pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+            pos, nrm, cur_tris, pre,
+            plane_fn=lambda e, p, xc=x_cut: e[0] - xc,
+            scope_fn=lambda ec, pc: ec[1] >= 1.545,
+        )
+    for z_cut in (-0.045, 0.040, 0.045):
+        pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+            pos, nrm, cur_tris, pre,
+            plane_fn=lambda e, p, zc=z_cut: e[2] - zc,
+            scope_fn=lambda ec, pc: ec[1] >= 1.545,
+        )
+
+    # 9. Groin midline cut (clean thigh_right / thigh_left separation)
+    pos, nrm, cur_tris, pre = clip_mesh_by_plane(
+        pos, nrm, cur_tris, pre,
+        plane_fn=lambda e, p: e[0],
+        scope_fn=lambda ec, pc: 0.70 <= ec[1] < 0.815 and abs(ec[0]) < 0.08,
+    )
 
     return pos, nrm, cur_tris, pre
 
