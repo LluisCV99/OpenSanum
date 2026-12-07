@@ -12,15 +12,18 @@ android {
         ?.trim()
         ?.removePrefix("v")
         ?.ifBlank { null }
-        ?: "1.0.0-rc1"
+        ?: "1.0.0-rc2"
 
     defaultConfig {
         applicationId = "org.opensanum.app"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
+        versionCode = 2
         versionName = releaseVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     val keystorePath = System.getenv("OPENSANUM_KEYSTORE_PATH")
