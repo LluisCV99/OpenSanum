@@ -141,6 +141,7 @@ internal class OpenSanumDatabase(private val context: Context) :
             )""",
         )
         db.execSQL("CREATE INDEX idx_obs_label_time ON health_observations(label, observed_at DESC)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_obs_time ON health_observations(observed_at DESC, id DESC)")
 
         db.execSQL(
             """CREATE TABLE medications (
@@ -213,6 +214,22 @@ internal class OpenSanumDatabase(private val context: Context) :
                 age_years INTEGER,
                 height_cm REAL,
                 weight_kg REAL,
+                waist_cm REAL,
+                neck_cm REAL,
+                hip_cm REAL,
+                wrist_cm REAL,
+                forearm_cm REAL,
+                skinfold_chest_mm REAL,
+                skinfold_abdomen_mm REAL,
+                skinfold_thigh_mm REAL,
+                skinfold_triceps_mm REAL,
+                skinfold_suprailiac_mm REAL,
+                skinfold_midaxillary_mm REAL,
+                skinfold_subscapular_mm REAL,
+                ref_body_fat_pct REAL,
+                ref_body_fat_source TEXT NOT NULL DEFAULT '',
+                ref_baseline_est_pct REAL,
+                preferred_bf_method TEXT NOT NULL DEFAULT 'AUTO',
                 blood_type TEXT NOT NULL DEFAULT '',
                 allergies_summary TEXT NOT NULL DEFAULT '',
                 conditions_summary TEXT NOT NULL DEFAULT '',
@@ -230,6 +247,26 @@ internal class OpenSanumDatabase(private val context: Context) :
                 updated_at INTEGER NOT NULL
             )""",
         )
+
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS body_composition_history (
+                id TEXT PRIMARY KEY NOT NULL,
+                recorded_at INTEGER NOT NULL,
+                weight_kg REAL,
+                waist_cm REAL,
+                neck_cm REAL,
+                hip_cm REAL,
+                wrist_cm REAL,
+                forearm_cm REAL,
+                body_fat_pct REAL,
+                body_fat_method TEXT NOT NULL DEFAULT '',
+                lean_mass_kg REAL,
+                fat_mass_kg REAL,
+                ffmi REAL,
+                source TEXT NOT NULL DEFAULT 'profile'
+            )""",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_body_comp_history_time ON body_composition_history(recorded_at DESC)")
     }
 
     private fun createAnatomyAndEpisodeTables(db: SQLiteDatabase) {
@@ -324,6 +361,51 @@ internal class OpenSanumDatabase(private val context: Context) :
             addColumnIfMissing(db, "documents", "user_locked_fields_json", "TEXT NOT NULL DEFAULT '[]'")
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_documents_study_date ON documents(study_date DESC)")
             createAnatomyAndEpisodeTables(db)
+        }
+        if (oldVersion < 4) {
+            addColumnIfMissing(db, "health_profile", "waist_cm", "REAL")
+            addColumnIfMissing(db, "health_profile", "neck_cm", "REAL")
+            addColumnIfMissing(db, "health_profile", "hip_cm", "REAL")
+        }
+        if (oldVersion < 5) {
+            addColumnIfMissing(db, "health_profile", "wrist_cm", "REAL")
+            addColumnIfMissing(db, "health_profile", "forearm_cm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_chest_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_abdomen_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_thigh_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_triceps_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_suprailiac_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_midaxillary_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_subscapular_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "ref_body_fat_pct", "REAL")
+            addColumnIfMissing(db, "health_profile", "ref_body_fat_source", "TEXT NOT NULL DEFAULT ''")
+            addColumnIfMissing(db, "health_profile", "ref_baseline_est_pct", "REAL")
+            addColumnIfMissing(db, "health_profile", "preferred_bf_method", "TEXT NOT NULL DEFAULT 'AUTO'")
+        }
+        if (oldVersion < 6) {
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_obs_time ON health_observations(observed_at DESC, id DESC)")
+            db.execSQL("DELETE FROM health_observations WHERE source LIKE 'health-connect:%' AND code IN ('steps', 'energy_burned')")
+        }
+        if (oldVersion < 7) {
+            db.execSQL(
+                """CREATE TABLE IF NOT EXISTS body_composition_history (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    recorded_at INTEGER NOT NULL,
+                    weight_kg REAL,
+                    waist_cm REAL,
+                    neck_cm REAL,
+                    hip_cm REAL,
+                    wrist_cm REAL,
+                    forearm_cm REAL,
+                    body_fat_pct REAL,
+                    body_fat_method TEXT NOT NULL DEFAULT '',
+                    lean_mass_kg REAL,
+                    fat_mass_kg REAL,
+                    ffmi REAL,
+                    source TEXT NOT NULL DEFAULT 'profile'
+                )""",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_body_comp_history_time ON body_composition_history(recorded_at DESC)")
         }
     }
 
@@ -498,6 +580,6 @@ internal class OpenSanumDatabase(private val context: Context) :
 
     companion object {
         const val DB_NAME = "opensanum.db"
-        const val DB_VERSION = 3
+        const val DB_VERSION = 7
     }
 }

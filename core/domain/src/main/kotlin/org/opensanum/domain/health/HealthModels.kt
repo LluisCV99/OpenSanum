@@ -18,6 +18,19 @@ enum class BiologicalSex {
     UNSPECIFIED,
 }
 
+enum class BodyFatMethodPreference {
+    AUTO,
+    JACKSON_POLLOCK_7,
+    JACKSON_POLLOCK_3,
+    BIA_HEALTH_CONNECT,
+    TAPE_CONSENSUS,
+    US_NAVY,
+    COVERT_BAILEY,
+    YMCA,
+    RFM,
+    REFERENCE_SCAN,
+}
+
 enum class BodyRegion {
     HEAD,
     NECK,
@@ -40,6 +53,22 @@ data class UserHealthProfile(
     val ageYears: Int? = null,
     val heightCm: Double? = null,
     val weightKg: Double? = null,
+    val waistCm: Double? = null,
+    val neckCm: Double? = null,
+    val hipCm: Double? = null,
+    val wristCm: Double? = null,
+    val forearmCm: Double? = null,
+    val skinfoldChestMm: Double? = null,
+    val skinfoldAbdomenMm: Double? = null,
+    val skinfoldThighMm: Double? = null,
+    val skinfoldTricepsMm: Double? = null,
+    val skinfoldSuprailiacMm: Double? = null,
+    val skinfoldMidaxillaryMm: Double? = null,
+    val skinfoldSubscapularMm: Double? = null,
+    val referenceBodyFatPercent: Double? = null,
+    val referenceBodyFatSource: String = "",
+    val referenceBaselineEstimatePercent: Double? = null,
+    val preferredBodyFatMethod: BodyFatMethodPreference = BodyFatMethodPreference.AUTO,
     val bloodType: String = "",
     val allergiesSummary: String = "",
     val conditionsSummary: String = "",
@@ -53,6 +82,9 @@ data class UserHealthProfile(
         } else {
             null
         }
+
+    val bodyComposition: BodyCompositionSummary
+        get() = BodyCompositionCalculator.calculate(this)
 }
 
 data class BodySymptomEntry(
@@ -114,7 +146,25 @@ enum class ProposalKind {
     MEMORY_FACT,
     DOCUMENT_TAG,
     DOCUMENT_CLASSIFICATION,
+    PROFILE_UPDATE,
 }
+
+data class BodyCompositionSnapshot(
+    val id: String,
+    val recordedAt: Long,
+    val weightKg: Double? = null,
+    val waistCm: Double? = null,
+    val neckCm: Double? = null,
+    val hipCm: Double? = null,
+    val wristCm: Double? = null,
+    val forearmCm: Double? = null,
+    val bodyFatPercent: Double? = null,
+    val bodyFatMethod: String = "",
+    val leanBodyMassKg: Double? = null,
+    val fatMassKg: Double? = null,
+    val ffmi: Double? = null,
+    val source: String = "profile",
+)
 
 enum class ProposalStatus {
     PENDING,
@@ -148,6 +198,10 @@ interface HealthRepository {
     suspend fun upsertImportedObservations(entries: List<HealthObservation>)
     suspend fun deleteObservation(id: ObservationId)
     suspend fun deleteImportedBySourcePrefix(prefix: String): Int
+
+    suspend fun listBodyCompositionHistory(limit: Int = 90): List<BodyCompositionSnapshot> = emptyList()
+    suspend fun recordBodyCompositionSnapshot(snapshot: BodyCompositionSnapshot) {}
+    suspend fun deleteBodyCompositionSnapshot(id: String) {}
 
     suspend fun listMedications(): List<MedicationRecord>
     suspend fun upsertMedication(record: MedicationRecord)

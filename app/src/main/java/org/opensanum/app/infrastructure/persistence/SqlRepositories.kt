@@ -765,6 +765,89 @@ internal class SqlHealthRepository(private val dbHelper: OpenSanumDatabase) :
         }
     }
 
+    override suspend fun listBodyCompositionHistory(limit: Int): List<org.opensanum.domain.health.BodyCompositionSnapshot> =
+        withContext(Dispatchers.IO) {
+            dbHelper.readableDatabase.query(
+                "body_composition_history",
+                arrayOf(
+                    "id", "recorded_at", "weight_kg", "waist_cm", "neck_cm", "hip_cm",
+                    "wrist_cm", "forearm_cm", "body_fat_pct", "body_fat_method",
+                    "lean_mass_kg", "fat_mass_kg", "ffmi", "source",
+                ),
+                null, null, null, null,
+                "recorded_at DESC",
+                limit.coerceIn(1, 500).toString(),
+            ).use { c ->
+                buildList {
+                    while (c.moveToNext()) {
+                        add(
+                            org.opensanum.domain.health.BodyCompositionSnapshot(
+                                id = c.getString(0),
+                                recordedAt = c.getLong(1),
+                                weightKg = if (c.isNull(2)) null else c.getDouble(2),
+                                waistCm = if (c.isNull(3)) null else c.getDouble(3),
+                                neckCm = if (c.isNull(4)) null else c.getDouble(4),
+                                hipCm = if (c.isNull(5)) null else c.getDouble(5),
+                                wristCm = if (c.isNull(6)) null else c.getDouble(6),
+                                forearmCm = if (c.isNull(7)) null else c.getDouble(7),
+                                bodyFatPercent = if (c.isNull(8)) null else c.getDouble(8),
+                                bodyFatMethod = c.getString(9).orEmpty(),
+                                leanBodyMassKg = if (c.isNull(10)) null else c.getDouble(10),
+                                fatMassKg = if (c.isNull(11)) null else c.getDouble(11),
+                                ffmi = if (c.isNull(12)) null else c.getDouble(12),
+                                source = c.getString(13).orEmpty().ifBlank { "profile" },
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
+    override suspend fun recordBodyCompositionSnapshot(snapshot: org.opensanum.domain.health.BodyCompositionSnapshot) =
+        withContext(Dispatchers.IO) {
+            val db = dbHelper.writableDatabase
+            db.beginTransaction()
+            try {
+                db.insertWithOnConflict(
+                    "body_composition_history",
+                    null,
+                    ContentValues().apply {
+                        put("id", snapshot.id)
+                        put("recorded_at", snapshot.recordedAt)
+                        if (snapshot.weightKg != null) put("weight_kg", snapshot.weightKg) else putNull("weight_kg")
+                        if (snapshot.waistCm != null) put("waist_cm", snapshot.waistCm) else putNull("waist_cm")
+                        if (snapshot.neckCm != null) put("neck_cm", snapshot.neckCm) else putNull("neck_cm")
+                        if (snapshot.hipCm != null) put("hip_cm", snapshot.hipCm) else putNull("hip_cm")
+                        if (snapshot.wristCm != null) put("wrist_cm", snapshot.wristCm) else putNull("wrist_cm")
+                        if (snapshot.forearmCm != null) put("forearm_cm", snapshot.forearmCm) else putNull("forearm_cm")
+                        if (snapshot.bodyFatPercent != null) put("body_fat_pct", snapshot.bodyFatPercent) else putNull("body_fat_pct")
+                        put("body_fat_method", snapshot.bodyFatMethod.take(40))
+                        if (snapshot.leanBodyMassKg != null) put("lean_mass_kg", snapshot.leanBodyMassKg) else putNull("lean_mass_kg")
+                        if (snapshot.fatMassKg != null) put("fat_mass_kg", snapshot.fatMassKg) else putNull("fat_mass_kg")
+                        if (snapshot.ffmi != null) put("ffmi", snapshot.ffmi) else putNull("ffmi")
+                        put("source", snapshot.source.take(40))
+                    },
+                    android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE,
+                )
+                dbHelper.bumpLocalRevision(db)
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        }
+
+    override suspend fun deleteBodyCompositionSnapshot(id: String) = withContext(Dispatchers.IO) {
+        val db = dbHelper.writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("body_composition_history", "id = ?", arrayOf(id))
+            dbHelper.bumpLocalRevision(db)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     override suspend fun listMedications(): List<MedicationRecord> = withContext(Dispatchers.IO) {
         dbHelper.readableDatabase.query(
             "medications",
@@ -827,8 +910,14 @@ internal class SqlHealthRepository(private val dbHelper: OpenSanumDatabase) :
         dbHelper.readableDatabase.query(
             "health_profile",
             arrayOf(
-                "sex", "age_years", "height_cm", "weight_kg", "blood_type",
-                "allergies_summary", "conditions_summary", "surgeries_history", "family_history", "updated_at",
+                "sex", "age_years", "height_cm", "weight_kg", "waist_cm", "neck_cm", "hip_cm",
+                "wrist_cm", "forearm_cm",
+                "skinfold_chest_mm", "skinfold_abdomen_mm", "skinfold_thigh_mm",
+                "skinfold_triceps_mm", "skinfold_suprailiac_mm", "skinfold_midaxillary_mm",
+                "skinfold_subscapular_mm",
+                "ref_body_fat_pct", "ref_body_fat_source", "ref_baseline_est_pct", "preferred_bf_method",
+                "blood_type", "allergies_summary", "conditions_summary", "surgeries_history",
+                "family_history", "updated_at",
             ),
             "id = ?",
             arrayOf("default"),
@@ -840,12 +929,30 @@ internal class SqlHealthRepository(private val dbHelper: OpenSanumDatabase) :
                 ageYears = if (c.isNull(1)) null else c.getInt(1),
                 heightCm = if (c.isNull(2)) null else c.getDouble(2),
                 weightKg = if (c.isNull(3)) null else c.getDouble(3),
-                bloodType = c.getString(4).orEmpty(),
-                allergiesSummary = c.getString(5).orEmpty(),
-                conditionsSummary = c.getString(6).orEmpty(),
-                surgeriesHistory = c.getString(7).orEmpty(),
-                familyHistory = c.getString(8).orEmpty(),
-                updatedAt = c.getLong(9),
+                waistCm = if (c.isNull(4)) null else c.getDouble(4),
+                neckCm = if (c.isNull(5)) null else c.getDouble(5),
+                hipCm = if (c.isNull(6)) null else c.getDouble(6),
+                wristCm = if (c.isNull(7)) null else c.getDouble(7),
+                forearmCm = if (c.isNull(8)) null else c.getDouble(8),
+                skinfoldChestMm = if (c.isNull(9)) null else c.getDouble(9),
+                skinfoldAbdomenMm = if (c.isNull(10)) null else c.getDouble(10),
+                skinfoldThighMm = if (c.isNull(11)) null else c.getDouble(11),
+                skinfoldTricepsMm = if (c.isNull(12)) null else c.getDouble(12),
+                skinfoldSuprailiacMm = if (c.isNull(13)) null else c.getDouble(13),
+                skinfoldMidaxillaryMm = if (c.isNull(14)) null else c.getDouble(14),
+                skinfoldSubscapularMm = if (c.isNull(15)) null else c.getDouble(15),
+                referenceBodyFatPercent = if (c.isNull(16)) null else c.getDouble(16),
+                referenceBodyFatSource = c.getString(17).orEmpty(),
+                referenceBaselineEstimatePercent = if (c.isNull(18)) null else c.getDouble(18),
+                preferredBodyFatMethod = runCatching {
+                    org.opensanum.domain.health.BodyFatMethodPreference.valueOf(c.getString(19))
+                }.getOrDefault(org.opensanum.domain.health.BodyFatMethodPreference.AUTO),
+                bloodType = c.getString(20).orEmpty(),
+                allergiesSummary = c.getString(21).orEmpty(),
+                conditionsSummary = c.getString(22).orEmpty(),
+                surgeriesHistory = c.getString(23).orEmpty(),
+                familyHistory = c.getString(24).orEmpty(),
+                updatedAt = c.getLong(25),
             )
         }
     }
@@ -863,6 +970,22 @@ internal class SqlHealthRepository(private val dbHelper: OpenSanumDatabase) :
                     if (profile.ageYears != null) put("age_years", profile.ageYears) else putNull("age_years")
                     if (profile.heightCm != null) put("height_cm", profile.heightCm) else putNull("height_cm")
                     if (profile.weightKg != null) put("weight_kg", profile.weightKg) else putNull("weight_kg")
+                    if (profile.waistCm != null) put("waist_cm", profile.waistCm) else putNull("waist_cm")
+                    if (profile.neckCm != null) put("neck_cm", profile.neckCm) else putNull("neck_cm")
+                    if (profile.hipCm != null) put("hip_cm", profile.hipCm) else putNull("hip_cm")
+                    if (profile.wristCm != null) put("wrist_cm", profile.wristCm) else putNull("wrist_cm")
+                    if (profile.forearmCm != null) put("forearm_cm", profile.forearmCm) else putNull("forearm_cm")
+                    if (profile.skinfoldChestMm != null) put("skinfold_chest_mm", profile.skinfoldChestMm) else putNull("skinfold_chest_mm")
+                    if (profile.skinfoldAbdomenMm != null) put("skinfold_abdomen_mm", profile.skinfoldAbdomenMm) else putNull("skinfold_abdomen_mm")
+                    if (profile.skinfoldThighMm != null) put("skinfold_thigh_mm", profile.skinfoldThighMm) else putNull("skinfold_thigh_mm")
+                    if (profile.skinfoldTricepsMm != null) put("skinfold_triceps_mm", profile.skinfoldTricepsMm) else putNull("skinfold_triceps_mm")
+                    if (profile.skinfoldSuprailiacMm != null) put("skinfold_suprailiac_mm", profile.skinfoldSuprailiacMm) else putNull("skinfold_suprailiac_mm")
+                    if (profile.skinfoldMidaxillaryMm != null) put("skinfold_midaxillary_mm", profile.skinfoldMidaxillaryMm) else putNull("skinfold_midaxillary_mm")
+                    if (profile.skinfoldSubscapularMm != null) put("skinfold_subscapular_mm", profile.skinfoldSubscapularMm) else putNull("skinfold_subscapular_mm")
+                    if (profile.referenceBodyFatPercent != null) put("ref_body_fat_pct", profile.referenceBodyFatPercent) else putNull("ref_body_fat_pct")
+                    put("ref_body_fat_source", profile.referenceBodyFatSource.trim().take(32))
+                    if (profile.referenceBaselineEstimatePercent != null) put("ref_baseline_est_pct", profile.referenceBaselineEstimatePercent) else putNull("ref_baseline_est_pct")
+                    put("preferred_bf_method", profile.preferredBodyFatMethod.name)
                     put("blood_type", profile.bloodType.trim().take(16))
                     put("allergies_summary", profile.allergiesSummary.trim().take(500))
                     put("conditions_summary", profile.conditionsSummary.trim().take(500))

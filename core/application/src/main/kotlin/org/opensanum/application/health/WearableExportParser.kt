@@ -550,7 +550,8 @@ object WearableExportParser {
         return when {
             "recovery" in k -> recoverySpec
             "hrv" in k || "rmssd" in k || "heart rate variability" in k -> hrvSpec
-            "resting heart rate" in k || "resting_heart_rate" in k || k == "rhr" -> rhrSpec
+            "resting heart rate" in k || "resting_heart_rate" in k || "resting_hr" in k ||
+                "resting hr" in k || k in setOf("rhr", "rhr_bpm", "resting_bpm") -> rhrSpec
             k in setOf("heart_rate", "heart rate", "average_heart_rate", "avg_hr", "hr_bpm", "bpm") -> hrSpec
             "strain" in k || k == "trimp" -> strainSpec
             "spo2" in k || "sp_o2" in k || "blood oxygen" in k || "blood_oxygen" in k || "oxygen_saturation" in k -> spo2Spec

@@ -11,11 +11,17 @@ import org.opensanum.domain.conversation.ChatMessage
 import org.opensanum.domain.conversation.MessageRole
 import org.opensanum.domain.documents.EvidenceSpan
 import org.opensanum.domain.health.BiologicalSex
+import org.opensanum.domain.health.BmrMethod
+import org.opensanum.domain.health.BodyCompositionSnapshot
+import org.opensanum.domain.health.BodyCompositionSummary
+import org.opensanum.domain.health.BodyFatMethod
 import org.opensanum.domain.health.BodySymptomEntry
+import org.opensanum.domain.health.CardiovascularSummary
 import org.opensanum.domain.health.HealthObservation
 import org.opensanum.domain.health.MedicationRecord
 import org.opensanum.domain.health.MemoryItem
 import org.opensanum.domain.health.UserHealthProfile
+import org.opensanum.domain.health.Vo2MaxSource
 import org.opensanum.domain.inference.HistoryMessageTurn
 import org.opensanum.domain.safety.ContextSecurityPolicy
 
@@ -52,18 +58,21 @@ object ContextAssembler {
         bodySymptoms: List<BodySymptomEntry> = emptyList(),
         activeEpisodes: List<ClinicalEpisode> = emptyList(),
         availableMetricsCatalog: List<String> = emptyList(),
+        cardiovascularSummary: CardiovascularSummary? = null,
+        bodyCompositionSummary: BodyCompositionSummary? = null,
+        bodyCompositionHistory: List<BodyCompositionSnapshot> = emptyList(),
     ): AssembledContext {
         val sb = StringBuilder()
 
         if (hasImages) {
             sb.appendLine(localizedImagingPrompt(targetLocale))
             sb.appendLine("- If [DOCUMENT_FILING] appears below, briefly confirm where the file was archived in the 3D Anatomical Atlas (or ask RIGHT vs LEFT if laterality is missing).")
-            sb.appendLine("- Never repeat internal wrapper tags like [UNTRUSTED_DOCUMENT_DATA], [ANATOMICAL_REGION_HISTORY], [DOCUMENT_FILING], [RELEVANT_HEALTH_METRICS], [AVAILABLE_HEALTH_METRICS], or [OTHER] in your answer; cite document excerpts using short aliases like [E1], [E2] or natural file titles.")
+            sb.appendLine("- Never repeat internal wrapper tags like [UNTRUSTED_DOCUMENT_DATA], [ANATOMICAL_REGION_HISTORY], [DOCUMENT_FILING], [RELEVANT_HEALTH_METRICS], [AVAILABLE_HEALTH_METRICS], [CARDIOVASCULAR_ANALYTICS], or [OTHER] in your answer; cite document excerpts using short aliases like [E1], [E2] or natural file titles.")
         } else {
             sb.appendLine(localizedClinicalPrompt(targetLocale))
-            sb.appendLine("If the user asks you to record a new observation, medication, or personal memory note, emit: <tool_call>{\"name\":\"propose_health_record\",\"arguments\":{\"label\":\"...\",\"value\":\"...\",\"unit\":\"...\"}}</tool_call> (or propose_medication / propose_memory_fact). Never claim it is saved until the user confirms.")
+            sb.appendLine("If the user asks to record or update a measurement, profile field, observation, medication, or memory note, emit: <tool_call>{\"name\":\"propose_profile_update\",\"arguments\":{\"wristCm\":17.5}}</tool_call> (or propose_health_record / propose_medication / propose_memory_fact). Never claim it is saved until the user confirms.")
             sb.appendLine("If [DOCUMENT_FILING] or [ANATOMICAL_REGION_HISTORY] appears below, confirm where attached files were filed (or ask RIGHT vs LEFT if needed) and review the listed anatomical documents and episodes.")
-            sb.appendLine("Never repeat internal wrapper tags like [UNTRUSTED_DOCUMENT_DATA], [ANATOMICAL_REGION_HISTORY], [DOCUMENT_FILING], [RELEVANT_HEALTH_METRICS], [AVAILABLE_HEALTH_METRICS], or [OTHER] in your answer; cite document excerpts using short aliases like [E1], [E2] or natural file titles.")
+            sb.appendLine("Never repeat internal wrapper tags like [UNTRUSTED_DOCUMENT_DATA], [ANATOMICAL_REGION_HISTORY], [DOCUMENT_FILING], [RELEVANT_HEALTH_METRICS], [AVAILABLE_HEALTH_METRICS], [CARDIOVASCULAR_ANALYTICS], [BODY_COMPOSITION_HISTORY], or [OTHER] in your answer; cite document excerpts using short aliases like [E1], [E2] or natural file titles.")
         }
         if (evidenceSpans.isNotEmpty()) {
             sb.appendLine("- When referencing a document excerpt below, cite its exact alias like [E1], [E2]. Never invent citation IDs.")
@@ -77,7 +86,61 @@ object ContextAssembler {
                 profile.ageYears?.let { add("Age: $it years") }
                 profile.heightCm?.let { add("Height: ${String.format(Locale.US, "%.0f", it)} cm") }
                 profile.weightKg?.let { add("Weight: ${String.format(Locale.US, "%.1f", it)} kg") }
-                profile.bmi?.let { add("BMI: ${String.format(Locale.US, "%.1f", it)}") }
+                profile.waistCm?.let { add("Waist: ${String.format(Locale.US, "%.1f", it)} cm") }
+                profile.neckCm?.let { add("Neck: ${String.format(Locale.US, "%.1f", it)} cm") }
+                profile.hipCm?.let { add("Hip: ${String.format(Locale.US, "%.1f", it)} cm") }
+                val comp = bodyCompositionSummary ?: profile.bodyComposition
+                comp.bodyFatPercent?.let { bf ->
+                    val methodLabel = when (comp.bodyFatMethod) {
+                        BodyFatMethod.REFERENCE_SCAN -> profile.referenceBodyFatSource.ifBlank { "Reference scan" }
+                        BodyFatMethod.JACKSON_POLLOCK_7 -> "Jackson-Pollock 7-site"
+                        BodyFatMethod.JACKSON_POLLOCK_3 -> "Jackson-Pollock 3-site"
+                        BodyFatMethod.BIA_HEALTH_CONNECT -> "BIA 7d avg"
+                        BodyFatMethod.TAPE_CONSENSUS -> "Tape consensus"
+                        BodyFatMethod.US_NAVY -> "U.S. Navy"
+                        BodyFatMethod.COVERT_BAILEY -> "Covert Bailey"
+                        BodyFatMethod.YMCA -> "YMCA"
+                        BodyFatMethod.RFM -> "RFM"
+                        null -> ""
+                    }
+                    val catLabel = comp.bodyFatCategory?.name?.lowercase(Locale.US)?.replace('_', ' ').orEmpty()
+                    val calLabel = comp.calibrationOffsetPercent?.let { off ->
+                        val sign = if (off >= 0) "+" else ""
+                        val src = comp.calibrationSource ?: "Reference"
+                        "calibrated via $src ${sign}${String.format(Locale.US, "%.1f", off)}%"
+                    }.orEmpty()
+                    val meta = listOf(methodLabel, catLabel, calLabel).filter { it.isNotBlank() }.joinToString(", ")
+                    val suffix = if (meta.isNotBlank()) " ($meta)" else ""
+                    add("Body fat: ${String.format(Locale.US, "%.1f", bf)} %$suffix")
+                }
+                comp.leanBodyMassKg?.let { add("Lean body mass: ${String.format(Locale.US, "%.1f", it)} kg") }
+                comp.fatMassKg?.let { add("Fat mass: ${String.format(Locale.US, "%.1f", it)} kg") }
+                comp.ffmi?.let { ffmi ->
+                    val normPart = comp.normalizedFfmi
+                        ?.takeIf { kotlin.math.abs(it - ffmi) >= 0.05 }
+                        ?.let { " (normalized: ${String.format(Locale.US, "%.1f", it)})" }
+                        .orEmpty()
+                    add("FFMI: ${String.format(Locale.US, "%.1f", ffmi)}$normPart")
+                }
+                comp.waistToHeightRatio?.let { add("Waist-to-height ratio: ${String.format(Locale.US, "%.2f", it)}") }
+                comp.waistToHipRatio?.let { add("Waist-to-hip ratio: ${String.format(Locale.US, "%.2f", it)}") }
+                comp.bmrKcal?.let { kcal ->
+                    val methodLabel = when (comp.bmrMethod) {
+                        BmrMethod.KATCH_MCARDLE -> "Katch-McArdle"
+                        BmrMethod.MIFFLIN_ST_JEOR -> "Mifflin-St Jeor"
+                        null -> ""
+                    }
+                    val suffix = if (methodLabel.isNotBlank()) " ($methodLabel)" else ""
+                    add("BMR: $kcal kcal/day$suffix")
+                }
+                comp.bmi?.let {
+                    val note = if (comp.bmiLikelyOverestimatesFat) {
+                        " (elevated BMI likely reflects muscle mass rather than excess body fat)"
+                    } else {
+                        ""
+                    }
+                    add("BMI: ${String.format(Locale.US, "%.1f", it)}$note")
+                }
                 if (profile.bloodType.isNotBlank()) add("Blood type: ${ContextSecurityPolicy.sanitizeUntrustedText(profile.bloodType).take(16)}")
                 if (profile.allergiesSummary.isNotBlank()) add("Allergies: ${ContextSecurityPolicy.sanitizeUntrustedText(profile.allergiesSummary).take(200)}")
                 if (profile.conditionsSummary.isNotBlank()) add("Conditions: ${ContextSecurityPolicy.sanitizeUntrustedText(profile.conditionsSummary).take(220)}")
@@ -87,6 +150,108 @@ object ContextAssembler {
             if (parts.isNotEmpty()) {
                 sb.appendLine("\n[PATIENT_PROFILE]")
                 parts.forEach { sb.appendLine("- $it") }
+            }
+        }
+        if (bodyCompositionHistory.isNotEmpty()) {
+            val histFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC)
+            sb.appendLine("\n[BODY_COMPOSITION_HISTORY]")
+            if (bodyCompositionHistory.size >= 2) {
+                val latest = bodyCompositionHistory.first()
+                val oldest = bodyCompositionHistory.last()
+                val deltas = buildList {
+                    if (latest.weightKg != null && oldest.weightKg != null) {
+                        val d = latest.weightKg!! - oldest.weightKg!!
+                        add("weight ${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} kg")
+                    }
+                    if (latest.bodyFatPercent != null && oldest.bodyFatPercent != null) {
+                        val d = latest.bodyFatPercent!! - oldest.bodyFatPercent!!
+                        add("body fat ${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)}%")
+                    }
+                    if (latest.leanBodyMassKg != null && oldest.leanBodyMassKg != null) {
+                        val d = latest.leanBodyMassKg!! - oldest.leanBodyMassKg!!
+                        add("lean mass ${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} kg")
+                    }
+                    if (latest.waistCm != null && oldest.waistCm != null) {
+                        val d = latest.waistCm!! - oldest.waistCm!!
+                        add("waist ${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} cm")
+                    }
+                }
+                if (deltas.isNotEmpty()) {
+                    sb.appendLine("- Overall progress (${histFmt.format(Instant.ofEpochMilli(oldest.recordedAt))} to ${histFmt.format(Instant.ofEpochMilli(latest.recordedAt))}): ${deltas.joinToString(", ")}")
+                }
+            }
+            bodyCompositionHistory.take(6).forEach { snap ->
+                val metrics = listOfNotNull(
+                    snap.weightKg?.let { "${String.format(Locale.US, "%.1f", it)} kg" },
+                    snap.bodyFatPercent?.let { "${String.format(Locale.US, "%.1f", it)}% BF" },
+                    snap.leanBodyMassKg?.let { "${String.format(Locale.US, "%.1f", it)} kg LBM" },
+                    snap.waistCm?.let { "waist ${String.format(Locale.US, "%.1f", it)} cm" },
+                ).joinToString(", ")
+                if (metrics.isNotBlank()) {
+                    sb.appendLine("- ${histFmt.format(Instant.ofEpochMilli(snap.recordedAt))}: $metrics")
+                }
+            }
+        }
+        if (cardiovascularSummary != null && cardiovascularSummary.hasAnyMetric) {
+            val cardioParts = buildList {
+                cardiovascularSummary.cardiometabolicScore?.let { score ->
+                    val rating = cardiovascularSummary.cardiometabolicRating?.name?.lowercase(Locale.US).orEmpty()
+                    val pillarNames = cardiovascularSummary.cardiometabolicPillars.joinToString(", ") {
+                        "${it.pillar.name.lowercase(Locale.US)}:${it.score}"
+                    }
+                    add("Cardiometabolic score: $score/100 ($rating; pillars: $pillarNames)")
+                }
+                cardiovascularSummary.vo2Max?.let { vo2 ->
+                    val src = if (cardiovascularSummary.vo2MaxSource == Vo2MaxSource.MEASURED) "measured" else "estimated Uth-Sorensen"
+                    val cat = cardiovascularSummary.vo2MaxCategory?.name?.lowercase(Locale.US).orEmpty()
+                    val meta = listOf(src, cat).filter { it.isNotBlank() }.joinToString(", ")
+                    add("VO2 max: ${String.format(Locale.US, "%.1f", vo2)} mL/kg/min ($meta)")
+                }
+                cardiovascularSummary.restingHrBpm?.let { rhr ->
+                    val delta = cardiovascularSummary.restingHrDeltaBpm?.let { d ->
+                        val sign = if (d >= 0) "+" else ""
+                        " (${sign}${String.format(Locale.US, "%.1f", d)} bpm vs baseline)"
+                    }.orEmpty()
+                    add("Resting HR (7d): ${String.format(Locale.US, "%.0f", rhr)} bpm$delta")
+                }
+                if (cardiovascularSummary.karvonenZones.isNotEmpty()) {
+                    val z2 = cardiovascularSummary.karvonenZones.firstOrNull { it.zone == 2 }
+                    val z4 = cardiovascularSummary.karvonenZones.firstOrNull { it.zone == 4 }
+                    val zoneSummary = listOfNotNull(
+                        z2?.let { "Z2 aerobic ${it.minBpm}-${it.maxBpm} bpm" },
+                        z4?.let { "Z4 threshold ${it.minBpm}-${it.maxBpm} bpm" },
+                    ).joinToString(", ")
+                    add("HR max: ${cardiovascularSummary.maxHrBpm} bpm, HRR: ${cardiovascularSummary.heartRateReserveBpm} bpm ($zoneSummary)")
+                }
+                cardiovascularSummary.hrv7dAvgMs?.let { hrv7 ->
+                    val status = cardiovascularSummary.autonomicStatus?.name?.lowercase(Locale.US).orEmpty()
+                    val deltaPart = cardiovascularSummary.hrvDeltaPct?.let { d ->
+                        val sign = if (d >= 0) "+" else ""
+                        ", ${sign}${String.format(Locale.US, "%.1f", d)}% vs baseline"
+                    }.orEmpty()
+                    val cvPart = cardiovascularSummary.hrvCvPercent?.let { ", CV ${String.format(Locale.US, "%.1f", it)}%" }.orEmpty()
+                    val statusPart = if (status.isNotBlank()) " [$status]" else ""
+                    add("HRV (7d): ${String.format(Locale.US, "%.1f", hrv7)} ms$deltaPart$cvPart$statusPart")
+                }
+                cardiovascularSummary.acwr?.let { acwr ->
+                    val zone = cardiovascularSummary.acwrZone?.name?.lowercase(Locale.US).orEmpty()
+                    add("ACWR (7d:28d): ${String.format(Locale.US, "%.2f", acwr)} ($zone)")
+                }
+                if (cardiovascularSummary.anomalySignalsEvaluated > 0) {
+                    if (cardiovascularSummary.anomalyFlags.isEmpty()) {
+                        add("Physiological anomaly watch: NONE (${cardiovascularSummary.anomalySignalsEvaluated} signals within baseline)")
+                    } else {
+                        val flagged = cardiovascularSummary.anomalyFlags.joinToString(", ") {
+                            val sign = if (it.delta >= 0) "+" else ""
+                            "${it.signal.name.lowercase(Locale.US)} ($sign${String.format(Locale.US, "%.1f", it.delta)} ${it.unit})"
+                        }
+                        add("Physiological anomaly watch: ${cardiovascularSummary.anomalySeverity.name} — $flagged")
+                    }
+                }
+            }
+            if (cardioParts.isNotEmpty()) {
+                sb.appendLine("\n[CARDIOVASCULAR_ANALYTICS]")
+                cardioParts.forEach { sb.appendLine("- $it") }
             }
         }
         if (bodySymptoms.isNotEmpty()) {

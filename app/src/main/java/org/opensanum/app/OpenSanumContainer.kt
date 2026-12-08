@@ -35,8 +35,10 @@ internal class OpenSanumContainer(application: Application) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val preferences = AppPreferences(application)
     val diagnostics = DiagnosticsCollector(application)
-    val database = OpenSanumDatabase(application).apply {
-        migrateLegacyDataIfNeeded()
+    val database = OpenSanumDatabase(application).also { db ->
+        appScope.launch(Dispatchers.IO) {
+            runCatching { db.migrateLegacyDataIfNeeded() }
+        }
     }
 
     val conversationRepo = SqlConversationRepository(database)
@@ -44,8 +46,8 @@ internal class OpenSanumContainer(application: Application) {
     val healthRepo = SqlHealthRepository(database)
     val anatomyRepo = SqlAnatomyRepository(database)
     val documentStorage = AndroidDocumentStorage(application, documentRepo)
-    val healthConnectImporter = HealthConnectImporter(application, healthRepo)
-    val wearableDataImporter = WearableDataImporter(application, healthRepo)
+    val healthConnectImporter by lazy { HealthConnectImporter(application, healthRepo, preferences) }
+    val wearableDataImporter by lazy { WearableDataImporter(application, healthRepo, preferences) }
 
     val modelRepository = AndroidModelRepository(application, diagnostics)
     val inferenceEngine = LiteRtInferenceEngine(application, modelRepository, diagnostics)
@@ -153,18 +155,20 @@ internal class OpenSanumContainer(application: Application) {
         mcpEndpointRef = it
     }
 
-    val backupService = ZipBackupService(
-        context = application,
-        dbHelper = database,
-        convRepo = conversationRepo,
-        docRepo = documentRepo,
-        docStorage = documentStorage,
-        healthRepo = healthRepo,
-        anatomyRepo = anatomyRepo,
-        onBeforeCommit = {
-            mcpEndpoint?.stop()
-        },
-    )
+    val backupService by lazy {
+        ZipBackupService(
+            context = application,
+            dbHelper = database,
+            convRepo = conversationRepo,
+            docRepo = documentRepo,
+            docStorage = documentStorage,
+            healthRepo = healthRepo,
+            anatomyRepo = anatomyRepo,
+            onBeforeCommit = {
+                mcpEndpoint?.stop()
+            },
+        )
+    }
 
     suspend fun purgeAllUserData() {
         mcpEndpoint?.stop()

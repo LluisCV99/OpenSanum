@@ -349,10 +349,13 @@ internal fun RegionDetailSheet(
                     )
                 }
 
+                val askRegionPrompt = stringResource(
+                    R.string.region_ask_ai_prompt,
+                    "$regionTitle$latTitle",
+                    snap.documents.size,
+                )
                 OutlinedButton(
-                    onClick = {
-                        onAskAssistant("Resumeix l'historial mèdic de la regió '$regionTitle$latTitle' (${snap.documents.size} documents).")
-                    },
+                    onClick = { onAskAssistant(askRegionPrompt) },
                     shape = CircleShape,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 ) {

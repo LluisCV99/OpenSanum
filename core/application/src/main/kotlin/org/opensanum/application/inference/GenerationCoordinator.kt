@@ -9,9 +9,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -44,6 +47,7 @@ import org.opensanum.domain.conversation.ToolTraceEntry
 import org.opensanum.domain.documents.DocumentIndexPort
 import org.opensanum.domain.documents.DocumentRepository
 import org.opensanum.domain.documents.HealthDocument
+import org.opensanum.domain.health.CardiovascularAnalyticsCalculator
 import org.opensanum.domain.health.HealthRepository
 import org.opensanum.domain.health.MemoryRepository
 import org.opensanum.domain.interoperability.Principal
@@ -388,15 +392,38 @@ class GenerationCoordinator(
                 attachmentDocIds.take(2)
             }
 
-            val hybridSpans = withContext(ioDispatcher) {
-                hybridRetriever.retrieve(prompt, maxSpans = 4)
-            }
+            val canPreInitTextEngine = attachmentDocIds.isEmpty() && detectedRegions.isEmpty()
+            val (hybridSpans, allObservations, medications, memoryItems, healthProfile, bodySymptoms, bodyCompHistory, activeEpisodes, preInitEngine) =
+                coroutineScope {
+                    val spansDef = async(ioDispatcher) { hybridRetriever.retrieve(prompt, maxSpans = 4) }
+                    val obsDef = async(ioDispatcher) { healthRepository.listObservations() }
+                    val medsDef = async(ioDispatcher) { healthRepository.listMedications().take(10) }
+                    val memDef = async(ioDispatcher) { if (memoryEnabled) memoryRepository.listMemoryItems(onlyEnabled = true) else emptyList() }
+                    val profDef = async(ioDispatcher) { healthRepository.getHealthProfile() }
+                    val sympDef = async(ioDispatcher) { healthRepository.listBodySymptoms() }
+                    val histDef = async(ioDispatcher) { healthRepository.listBodyCompositionHistory(limit = 30) }
+                    val epDef = async(ioDispatcher) { episodeRepository?.listEpisodes(includeArchived = false).orEmpty() }
+                    val engDef = if (canPreInitTextEngine) {
+                        async { engine.initialize(backendPreference, requiresVision = false) }
+                    } else {
+                        null
+                    }
+                    ContextFetchBundle(
+                        hybridSpans = spansDef.await(),
+                        allObservations = obsDef.await(),
+                        medications = medsDef.await(),
+                        memoryItems = memDef.await(),
+                        healthProfile = profDef.await(),
+                        bodySymptoms = sympDef.await(),
+                        bodyCompHistory = histDef.await(),
+                        activeEpisodes = epDef.await(),
+                        preInitEngine = engDef?.await(),
+                    )
+                }
+
             val evidenceSpans = (anatomicalSpans + hybridSpans)
                 .distinctBy { it.id }
                 .take(6)
-            val allObservations = withContext(ioDispatcher) {
-                healthRepository.listObservations()
-            }
             val previousUserPrompt = history.lastOrNull { it.role == MessageRole.USER }?.text.orEmpty()
             val telemetry = HealthTelemetrySelector.selectForQuery(
                 prompt = prompt,
@@ -413,21 +440,12 @@ class GenerationCoordinator(
                     succeeded = true,
                 )
             }
-            val medications = withContext(ioDispatcher) {
-                healthRepository.listMedications().take(10)
-            }
-            val memoryItems = withContext(ioDispatcher) {
-                if (memoryEnabled) memoryRepository.listMemoryItems(onlyEnabled = true) else emptyList()
-            }
-            val healthProfile = withContext(ioDispatcher) {
-                healthRepository.getHealthProfile()
-            }
-            val bodySymptoms = withContext(ioDispatcher) {
-                healthRepository.listBodySymptoms()
-            }
-            val activeEpisodes = withContext(ioDispatcher) {
-                episodeRepository?.listEpisodes(includeArchived = false).orEmpty()
-            }
+            val cardioSummary = CardiovascularAnalyticsCalculator.calculate(healthProfile, allObservations)
+            val bodyCompSummary = org.opensanum.domain.health.BodyCompositionCalculator.calculate(
+                profile = healthProfile,
+                observations = allObservations,
+                nowMillis = now,
+            )
             val images = withContext(ioDispatcher) {
                 resolvedImageDocIds.take(2).mapNotNull { docId ->
                     val doc = documentRepository.getDocument(docId)
@@ -464,9 +482,16 @@ class GenerationCoordinator(
                 bodySymptoms = bodySymptoms,
                 activeEpisodes = activeEpisodes,
                 availableMetricsCatalog = if (telemetry.matchedMetricNames.isEmpty()) telemetry.availableCatalog else emptyList(),
+                cardiovascularSummary = cardioSummary,
+                bodyCompositionSummary = bodyCompSummary,
+                bodyCompositionHistory = bodyCompHistory,
             )
 
-            val engineState = engine.initialize(backendPreference, requiresVision = images.isNotEmpty())
+            val engineState = if (preInitEngine != null && images.isEmpty()) {
+                preInitEngine
+            } else {
+                engine.initialize(backendPreference, requiresVision = images.isNotEmpty())
+            }
             if (engineState !is EngineState.Ready) {
                 val reason = (engineState as? EngineState.Unavailable)?.reason ?: "ENGINE_UNAVAILABLE"
                 commitTerminal(
@@ -495,6 +520,7 @@ class GenerationCoordinator(
 
             var lastPersistTime = clock.nowMillis()
             var lastUiTime = 0L
+            val persistInFlight = AtomicBoolean(false)
 
             _activeState.value = _activeState.value.copy(status = AttemptStatus.GENERATING)
 
@@ -506,120 +532,128 @@ class GenerationCoordinator(
                 targetLocale = targetLocale,
             )
 
-            session.generate(request).collect { event ->
-                when (event) {
-                    InferenceEvent.Started -> Unit
-                    is InferenceEvent.TextDelta -> {
-                        if (accumulator.append(event.sequence, event.text)) {
-                            val nowMs = clock.nowMillis()
-                            if (nowMs - lastUiTime >= 120L) {
-                                lastUiTime = nowMs
-                                _activeState.value = _activeState.value.copy(
-                                    streamingText = accumulator.snapshot(),
-                                )
-                            }
-                            if (nowMs - lastPersistTime >= 1500L) {
-                                lastPersistTime = nowMs
-                                val snap = accumulator.snapshot()
-                                withContext(ioDispatcher) {
-                                    conversationRepository.updateAssistantContent(
-                                        messageId = assistantMsgId,
-                                        text = snap,
-                                        status = AttemptStatus.GENERATING,
-                                        riskLevel = finalRisk,
-                                        citations = emptyList(),
-                                        toolTraces = finalTraces,
-                                        updatedAt = nowMs,
+            coroutineScope {
+                session.generate(request).collect { event ->
+                    when (event) {
+                        InferenceEvent.Started -> Unit
+                        is InferenceEvent.TextDelta -> {
+                            if (accumulator.append(event.sequence, event.text)) {
+                                val nowMs = clock.nowMillis()
+                                if (nowMs - lastUiTime >= 50L) {
+                                    lastUiTime = nowMs
+                                    _activeState.value = _activeState.value.copy(
+                                        streamingText = accumulator.snapshot(),
                                     )
+                                }
+                                if (nowMs - lastPersistTime >= 3000L && persistInFlight.compareAndSet(false, true)) {
+                                    lastPersistTime = nowMs
+                                    val snap = accumulator.snapshot()
+                                    launch(ioDispatcher) {
+                                        try {
+                                            if (!terminalCommitted.get()) {
+                                                conversationRepository.updateAssistantContent(
+                                                    messageId = assistantMsgId,
+                                                    text = snap,
+                                                    status = AttemptStatus.GENERATING,
+                                                    riskLevel = finalRisk,
+                                                    citations = emptyList(),
+                                                    toolTraces = finalTraces,
+                                                    updatedAt = nowMs,
+                                                )
+                                            }
+                                        } finally {
+                                            persistInFlight.set(false)
+                                        }
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    is InferenceEvent.Completed -> {
-                        if (!terminalCommitted.compareAndSet(false, true)) return@collect
-                        accumulator.markTerminal()
-                        val rawFullText = accumulator.snapshot()
-                        val (toolStrippedText, executedTraces) = executeModelToolCalls(rawFullText)
-                        val cleanedText = sanitizeModelResponse(toolStrippedText)
-                        val combinedTraces = finalTraces + executedTraces
-                        val resolution = EvidenceResolver.resolve(cleanedText, assembled.evidenceAliasMap)
-                        finalCitations = resolution.verifiedCitations
-                        val outputSafety = OutputSafetyPolicy.evaluate(
-                            inputAssessment = inputAssessment,
-                            outputText = cleanedText,
-                            unverifiedCitationIds = resolution.unverifiedIds,
-                        )
-                        finalRisk = outputSafety.riskLevel
-                        commitTerminal(
-                            attempt = attempt.copy(
-                                backend = event.metrics.backend,
-                                ttftMs = event.metrics.ttftMs,
-                                decodeTps = event.metrics.decodeTokensPerSec,
-                            ),
-                            assistantMsgId = assistantMsgId,
-                            text = cleanedText,
-                            status = AttemptStatus.COMPLETED,
-                            risk = finalRisk,
-                            citations = finalCitations,
-                            traces = combinedTraces,
-                            errorCode = null,
-                            lastSeq = accumulator.lastSeq(),
-                        )
-                        _activeState.value = ActiveGenerationUiState(
-                            conversationId = conversationId,
-                            generationId = generationId,
-                            status = AttemptStatus.COMPLETED,
-                            streamingText = cleanedText,
-                            emergencyRisk = finalRisk == RiskLevel.EMERGENCY,
-                        )
-                    }
+                        is InferenceEvent.Completed -> {
+                            if (!terminalCommitted.compareAndSet(false, true)) return@collect
+                            accumulator.markTerminal()
+                            val rawFullText = accumulator.snapshot()
+                            val (toolStrippedText, executedTraces) = executeModelToolCalls(rawFullText)
+                            val cleanedText = sanitizeModelResponse(toolStrippedText)
+                            val combinedTraces = finalTraces + executedTraces
+                            val resolution = EvidenceResolver.resolve(cleanedText, assembled.evidenceAliasMap)
+                            finalCitations = resolution.verifiedCitations
+                            val outputSafety = OutputSafetyPolicy.evaluate(
+                                inputAssessment = inputAssessment,
+                                outputText = cleanedText,
+                                unverifiedCitationIds = resolution.unverifiedIds,
+                            )
+                            finalRisk = outputSafety.riskLevel
+                            commitTerminal(
+                                attempt = attempt.copy(
+                                    backend = event.metrics.backend,
+                                    ttftMs = event.metrics.ttftMs,
+                                    decodeTps = event.metrics.decodeTokensPerSec,
+                                ),
+                                assistantMsgId = assistantMsgId,
+                                text = cleanedText,
+                                status = AttemptStatus.COMPLETED,
+                                risk = finalRisk,
+                                citations = finalCitations,
+                                traces = combinedTraces,
+                                errorCode = null,
+                                lastSeq = accumulator.lastSeq(),
+                            )
+                            _activeState.value = ActiveGenerationUiState(
+                                conversationId = conversationId,
+                                generationId = generationId,
+                                status = AttemptStatus.COMPLETED,
+                                streamingText = cleanedText,
+                                emergencyRisk = finalRisk == RiskLevel.EMERGENCY,
+                            )
+                        }
 
-                    is InferenceEvent.Failed -> {
-                        if (!terminalCommitted.compareAndSet(false, true)) return@collect
-                        accumulator.markTerminal()
-                        val partial = accumulator.snapshot()
-                        commitTerminal(
-                            attempt = attempt,
-                            assistantMsgId = assistantMsgId,
-                            text = partial,
-                            status = AttemptStatus.FAILED,
-                            risk = finalRisk,
-                            citations = emptyList(),
-                            traces = finalTraces,
-                            errorCode = event.code,
-                            lastSeq = accumulator.lastSeq(),
-                        )
-                        _activeState.value = ActiveGenerationUiState(
-                            conversationId = conversationId,
-                            generationId = generationId,
-                            status = AttemptStatus.FAILED,
-                            streamingText = partial,
-                            errorCode = event.code,
-                        )
-                    }
+                        is InferenceEvent.Failed -> {
+                            if (!terminalCommitted.compareAndSet(false, true)) return@collect
+                            accumulator.markTerminal()
+                            val partial = accumulator.snapshot()
+                            commitTerminal(
+                                attempt = attempt,
+                                assistantMsgId = assistantMsgId,
+                                text = partial,
+                                status = AttemptStatus.FAILED,
+                                risk = finalRisk,
+                                citations = emptyList(),
+                                traces = finalTraces,
+                                errorCode = event.code,
+                                lastSeq = accumulator.lastSeq(),
+                            )
+                            _activeState.value = ActiveGenerationUiState(
+                                conversationId = conversationId,
+                                generationId = generationId,
+                                status = AttemptStatus.FAILED,
+                                streamingText = partial,
+                                errorCode = event.code,
+                            )
+                        }
 
-                    InferenceEvent.Cancelled -> {
-                        if (!terminalCommitted.compareAndSet(false, true)) return@collect
-                        accumulator.markTerminal()
-                        val partial = accumulator.snapshot()
-                        commitTerminal(
-                            attempt = attempt,
-                            assistantMsgId = assistantMsgId,
-                            text = partial,
-                            status = AttemptStatus.CANCELLED,
-                            risk = finalRisk,
-                            citations = emptyList(),
-                            traces = finalTraces,
-                            errorCode = null,
-                            lastSeq = accumulator.lastSeq(),
-                        )
-                        _activeState.value = ActiveGenerationUiState(
-                            conversationId = conversationId,
-                            generationId = generationId,
-                            status = AttemptStatus.CANCELLED,
-                            streamingText = partial,
-                        )
+                        InferenceEvent.Cancelled -> {
+                            if (!terminalCommitted.compareAndSet(false, true)) return@collect
+                            accumulator.markTerminal()
+                            val partial = accumulator.snapshot()
+                            commitTerminal(
+                                attempt = attempt,
+                                assistantMsgId = assistantMsgId,
+                                text = partial,
+                                status = AttemptStatus.CANCELLED,
+                                risk = finalRisk,
+                                citations = emptyList(),
+                                traces = finalTraces,
+                                errorCode = null,
+                                lastSeq = accumulator.lastSeq(),
+                            )
+                            _activeState.value = ActiveGenerationUiState(
+                                conversationId = conversationId,
+                                generationId = generationId,
+                                status = AttemptStatus.CANCELLED,
+                                streamingText = partial,
+                            )
+                        }
                     }
                 }
             }
@@ -749,7 +783,7 @@ class GenerationCoordinator(
         return raw
             .replace(Regex("""\[UNTRUSTED_DOCUMENT_DATA\s+id=(E\d+)[^\]]*\]""", RegexOption.IGNORE_CASE), "[$1]")
             .replace(Regex("""\[/?UNTRUSTED_DOCUMENT_DATA[^\]]*\]""", RegexOption.IGNORE_CASE), "")
-            .replace(Regex("""\[/?(?:ANATOMICAL_REGION_HISTORY|DOCUMENT_FILING|DETERMINISTIC_TOOL_RESULTS|RELEVANT_HEALTH_METRICS|AVAILABLE_HEALTH_METRICS)\]""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\[/?(?:ANATOMICAL_REGION_HISTORY|DOCUMENT_FILING|DETERMINISTIC_TOOL_RESULTS|RELEVANT_HEALTH_METRICS|AVAILABLE_HEALTH_METRICS|CARDIOVASCULAR_ANALYTICS|BODY_COMPOSITION_HISTORY)\]""", RegexOption.IGNORE_CASE), "")
             .trim()
     }
 
@@ -856,6 +890,18 @@ class GenerationCoordinator(
 
     private suspend fun coroutineContextJob(): Job? =
         kotlin.coroutines.coroutineContext[Job]
+
+    private data class ContextFetchBundle(
+        val hybridSpans: List<org.opensanum.domain.documents.EvidenceSpan>,
+        val allObservations: List<org.opensanum.domain.health.HealthObservation>,
+        val medications: List<org.opensanum.domain.health.MedicationRecord>,
+        val memoryItems: List<org.opensanum.domain.health.MemoryItem>,
+        val healthProfile: org.opensanum.domain.health.UserHealthProfile,
+        val bodySymptoms: List<org.opensanum.domain.health.BodySymptomEntry>,
+        val bodyCompHistory: List<org.opensanum.domain.health.BodyCompositionSnapshot>,
+        val activeEpisodes: List<org.opensanum.domain.anatomy.ClinicalEpisode>,
+        val preInitEngine: EngineState?,
+    )
 
     companion object {
         fun buildLinearBranch(allMessages: List<ChatMessage>, leafId: MessageId?): List<ChatMessage> {

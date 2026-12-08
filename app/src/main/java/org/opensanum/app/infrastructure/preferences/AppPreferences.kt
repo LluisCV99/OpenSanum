@@ -72,4 +72,24 @@ internal class AppPreferences(context: Context) {
     var reducedMotionOverride: Boolean
         get() = prefs.getBoolean("reduced_motion_override", false)
         set(value) = prefs.edit().putBoolean("reduced_motion_override", value).apply()
+
+    var wearableSyncTreeUri: String?
+        get() = prefs.getString("wearable_sync_tree_uri", null)
+        set(value) = prefs.edit().putString("wearable_sync_tree_uri", value).apply()
+
+    var wearableSyncFolderLabel: String
+        get() = prefs.getString("wearable_sync_folder_label", "") ?: ""
+        set(value) = prefs.edit().putString("wearable_sync_folder_label", value).apply()
+
+    var wearableSyncLastFingerprint: String
+        get() = prefs.getString("wearable_sync_last_fingerprint", "") ?: ""
+        set(value) = prefs.edit().putString("wearable_sync_last_fingerprint", value).apply()
+
+    var wearableSyncLastSyncedAt: Long
+        get() = prefs.getLong("wearable_sync_last_synced_at", 0L)
+        set(value) = prefs.edit().putLong("wearable_sync_last_synced_at", value).apply()
+
+    var healthConnectLastSyncedAt: Long
+        get() = prefs.getLong("health_connect_last_synced_at", 0L)
+        set(value) = prefs.edit().putLong("health_connect_last_synced_at", value).apply()
 }

@@ -1,9 +1,12 @@
 package org.opensanum.app
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
 import android.hardware.biometrics.BiometricPrompt
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.view.WindowManager
@@ -13,11 +16,15 @@ import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.key
+import androidx.compose.ui.layout.layout
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -106,10 +113,12 @@ class MainActivity : ComponentActivity() {
     private var authenticating by mutableStateOf(false)
     private var authenticationFailed by mutableStateOf(false)
     private var authenticationSignal: CancellationSignal? = null
+    private var pendingSharedUri by mutableStateOf<Uri?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        extractSharedUri(intent)?.let { pendingSharedUri = it }
         lockEnabled = container.preferences.biometricLockEnabled
         container.isAppLocked = lockEnabled && !unlocked
         applyScreenPrivacy(container.preferences.screenPrivacyEnabled)
@@ -199,6 +208,8 @@ class MainActivity : ComponentActivity() {
                                 themeMode = themeMode,
                                 lockEnabled = lockEnabled,
                                 screenPrivacyEnabled = screenPrivacy,
+                                pendingSharedUri = pendingSharedUri,
+                                onConsumeSharedUri = { pendingSharedUri = null },
                                 onLocaleChange = {
                                     uiLocale = it
                                     container.preferences.uiLocale = it
@@ -226,6 +237,22 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractSharedUri(intent)?.let { pendingSharedUri = it }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractSharedUri(intent: Intent?): Uri? {
+        if (intent?.action != Intent.ACTION_SEND) return null
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
         }
     }
 
@@ -362,16 +389,51 @@ private fun OpenSanumMainShell(
     themeMode: ThemeMode,
     lockEnabled: Boolean,
     screenPrivacyEnabled: Boolean,
+    pendingSharedUri: Uri?,
+    onConsumeSharedUri: () -> Unit,
     onLocaleChange: (AppLocale) -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
     onToggleBiometricLock: () -> Unit,
     onToggleScreenPrivacy: (Boolean) -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var visitedTabs by remember { mutableStateOf(setOf(0)) }
+    var dataRevision by remember { mutableIntStateOf(0) }
     var activeConversationIdStr by rememberSaveable { mutableStateOf<String?>(null) }
     var viewerRequest by remember { mutableStateOf<Pair<DocumentId, Int>?>(null) }
     var atlasFocusRequest by remember { mutableStateOf<Pair<AnatomicalNodeId, Laterality>?>(null) }
     var assistantDraft by remember { mutableStateOf("") }
+
+    LaunchedEffect(selectedTab) {
+        if (selectedTab !in visitedTabs) {
+            visitedTabs = visitedTabs + selectedTab
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            delay(1_500L)
+            var imported = 0
+            val folderRes = runCatching { container.wearableDataImporter.syncLinkedFolder(force = false) }.getOrNull()
+            if (folderRes != null && folderRes.importedCount > 0) imported += folderRes.importedCount
+            runCatching {
+                if (container.healthConnectImporter.available()) {
+                    imported += container.healthConnectImporter.syncAllGranted(force = false)
+                }
+            }
+            if (imported > 0) {
+                withContext(Dispatchers.Main) { dataRevision++ }
+            }
+        }
+    }
+
+    LaunchedEffect(pendingSharedUri) {
+        val shared = pendingSharedUri ?: return@LaunchedEffect
+        runCatching { container.wearableDataImporter.importUris(listOf(shared)) }
+        onConsumeSharedUri()
+        dataRevision++
+        selectedTab = 2
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -387,55 +449,76 @@ private fun OpenSanumMainShell(
                 .fillMaxSize()
                 .padding(bottom = innerPadding.calculateBottomPadding()),
         ) {
-            Crossfade(targetState = selectedTab, label = "tab_fade") { tab ->
-                when (tab) {
-                    0 -> AssistantScreen(
-                        container = container,
-                        activeConversationId = activeConversationIdStr?.let { ConversationId(it) },
-                        onSelectConversation = { activeConversationIdStr = it?.value },
-                        onOpenDocumentPage = { docId, page ->
-                            viewerRequest = docId to page
-                            selectedTab = 1
-                        },
-                        onOpenModelSettings = { selectedTab = 3 },
-                        initialDraft = assistantDraft,
-                    )
+            visitedTabs.forEach { tab ->
+                key(tab) {
+                    val active = selectedTab == tab
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .layout { measurable, constraints ->
+                                if (active) {
+                                    val placeable = measurable.measure(constraints)
+                                    layout(placeable.width, placeable.height) {
+                                        placeable.place(0, 0)
+                                    }
+                                } else {
+                                    layout(0, 0) {}
+                                }
+                            },
+                    ) {
+                        when (tab) {
+                            0 -> AssistantScreen(
+                                container = container,
+                                activeConversationId = activeConversationIdStr?.let { ConversationId(it) },
+                                onSelectConversation = { activeConversationIdStr = it?.value },
+                                onOpenDocumentPage = { docId, page ->
+                                    viewerRequest = docId to page
+                                    selectedTab = 1
+                                },
+                                onOpenModelSettings = { selectedTab = 3 },
+                                initialDraft = assistantDraft,
+                                onDataChanged = { dataRevision++ },
+                            )
 
-                    1 -> DocumentsScreen(
-                        container = container,
-                        initialViewerRequest = viewerRequest,
-                        onClearViewerRequest = { viewerRequest = null },
-                        onAskAboutDocument = { prompt ->
-                            assistantDraft = prompt
-                            selectedTab = 0
-                        },
-                        initialFocusRegion = atlasFocusRequest,
-                        onClearFocusRegion = { atlasFocusRequest = null },
-                    )
+                            1 -> DocumentsScreen(
+                                container = container,
+                                initialViewerRequest = viewerRequest,
+                                onClearViewerRequest = { viewerRequest = null },
+                                onAskAboutDocument = { prompt ->
+                                    assistantDraft = prompt
+                                    selectedTab = 0
+                                },
+                                initialFocusRegion = atlasFocusRequest,
+                                onClearFocusRegion = { atlasFocusRequest = null },
+                                isActive = active,
+                            )
 
-                    2 -> HealthScreen(
-                        container = container,
-                        onOpenRegionInAtlas = { nodeId, lat ->
-                            atlasFocusRequest = nodeId to lat
-                            selectedTab = 1
-                        },
-                        onAskAssistant = { prompt ->
-                            assistantDraft = prompt
-                            selectedTab = 0
-                        },
-                    )
+                            2 -> HealthScreen(
+                                container = container,
+                                dataRevision = dataRevision,
+                                onOpenRegionInAtlas = { nodeId, lat ->
+                                    atlasFocusRequest = nodeId to lat
+                                    selectedTab = 1
+                                },
+                                onAskAssistant = { prompt ->
+                                    assistantDraft = prompt
+                                    selectedTab = 0
+                                },
+                            )
 
-                    else -> SettingsScreen(
-                        container = container,
-                        uiLocale = uiLocale,
-                        themeMode = themeMode,
-                        lockEnabled = lockEnabled,
-                        screenPrivacyEnabled = screenPrivacyEnabled,
-                        onLocaleChange = onLocaleChange,
-                        onThemeChange = onThemeChange,
-                        onToggleBiometricLock = onToggleBiometricLock,
-                        onToggleScreenPrivacy = onToggleScreenPrivacy,
-                    )
+                            else -> SettingsScreen(
+                                container = container,
+                                uiLocale = uiLocale,
+                                themeMode = themeMode,
+                                lockEnabled = lockEnabled,
+                                screenPrivacyEnabled = screenPrivacyEnabled,
+                                onLocaleChange = onLocaleChange,
+                                onThemeChange = onThemeChange,
+                                onToggleBiometricLock = onToggleBiometricLock,
+                                onToggleScreenPrivacy = onToggleScreenPrivacy,
+                            )
+                        }
+                    }
                 }
             }
         }
