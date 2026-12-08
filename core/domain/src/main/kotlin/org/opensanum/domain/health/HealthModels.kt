@@ -18,6 +18,19 @@ enum class BiologicalSex {
     UNSPECIFIED,
 }
 
+enum class BodyFatMethodPreference {
+    AUTO,
+    JACKSON_POLLOCK_7,
+    JACKSON_POLLOCK_3,
+    BIA_HEALTH_CONNECT,
+    TAPE_CONSENSUS,
+    US_NAVY,
+    COVERT_BAILEY,
+    YMCA,
+    RFM,
+    REFERENCE_SCAN,
+}
+
 enum class BodyRegion {
     HEAD,
     NECK,
@@ -43,6 +56,19 @@ data class UserHealthProfile(
     val waistCm: Double? = null,
     val neckCm: Double? = null,
     val hipCm: Double? = null,
+    val wristCm: Double? = null,
+    val forearmCm: Double? = null,
+    val skinfoldChestMm: Double? = null,
+    val skinfoldAbdomenMm: Double? = null,
+    val skinfoldThighMm: Double? = null,
+    val skinfoldTricepsMm: Double? = null,
+    val skinfoldSuprailiacMm: Double? = null,
+    val skinfoldMidaxillaryMm: Double? = null,
+    val skinfoldSubscapularMm: Double? = null,
+    val referenceBodyFatPercent: Double? = null,
+    val referenceBodyFatSource: String = "",
+    val referenceBaselineEstimatePercent: Double? = null,
+    val preferredBodyFatMethod: BodyFatMethodPreference = BodyFatMethodPreference.AUTO,
     val bloodType: String = "",
     val allergiesSummary: String = "",
     val conditionsSummary: String = "",

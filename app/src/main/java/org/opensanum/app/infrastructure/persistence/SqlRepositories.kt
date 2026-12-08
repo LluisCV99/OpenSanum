@@ -828,6 +828,11 @@ internal class SqlHealthRepository(private val dbHelper: OpenSanumDatabase) :
             "health_profile",
             arrayOf(
                 "sex", "age_years", "height_cm", "weight_kg", "waist_cm", "neck_cm", "hip_cm",
+                "wrist_cm", "forearm_cm",
+                "skinfold_chest_mm", "skinfold_abdomen_mm", "skinfold_thigh_mm",
+                "skinfold_triceps_mm", "skinfold_suprailiac_mm", "skinfold_midaxillary_mm",
+                "skinfold_subscapular_mm",
+                "ref_body_fat_pct", "ref_body_fat_source", "ref_baseline_est_pct", "preferred_bf_method",
                 "blood_type", "allergies_summary", "conditions_summary", "surgeries_history",
                 "family_history", "updated_at",
             ),
@@ -844,12 +849,27 @@ internal class SqlHealthRepository(private val dbHelper: OpenSanumDatabase) :
                 waistCm = if (c.isNull(4)) null else c.getDouble(4),
                 neckCm = if (c.isNull(5)) null else c.getDouble(5),
                 hipCm = if (c.isNull(6)) null else c.getDouble(6),
-                bloodType = c.getString(7).orEmpty(),
-                allergiesSummary = c.getString(8).orEmpty(),
-                conditionsSummary = c.getString(9).orEmpty(),
-                surgeriesHistory = c.getString(10).orEmpty(),
-                familyHistory = c.getString(11).orEmpty(),
-                updatedAt = c.getLong(12),
+                wristCm = if (c.isNull(7)) null else c.getDouble(7),
+                forearmCm = if (c.isNull(8)) null else c.getDouble(8),
+                skinfoldChestMm = if (c.isNull(9)) null else c.getDouble(9),
+                skinfoldAbdomenMm = if (c.isNull(10)) null else c.getDouble(10),
+                skinfoldThighMm = if (c.isNull(11)) null else c.getDouble(11),
+                skinfoldTricepsMm = if (c.isNull(12)) null else c.getDouble(12),
+                skinfoldSuprailiacMm = if (c.isNull(13)) null else c.getDouble(13),
+                skinfoldMidaxillaryMm = if (c.isNull(14)) null else c.getDouble(14),
+                skinfoldSubscapularMm = if (c.isNull(15)) null else c.getDouble(15),
+                referenceBodyFatPercent = if (c.isNull(16)) null else c.getDouble(16),
+                referenceBodyFatSource = c.getString(17).orEmpty(),
+                referenceBaselineEstimatePercent = if (c.isNull(18)) null else c.getDouble(18),
+                preferredBodyFatMethod = runCatching {
+                    org.opensanum.domain.health.BodyFatMethodPreference.valueOf(c.getString(19))
+                }.getOrDefault(org.opensanum.domain.health.BodyFatMethodPreference.AUTO),
+                bloodType = c.getString(20).orEmpty(),
+                allergiesSummary = c.getString(21).orEmpty(),
+                conditionsSummary = c.getString(22).orEmpty(),
+                surgeriesHistory = c.getString(23).orEmpty(),
+                familyHistory = c.getString(24).orEmpty(),
+                updatedAt = c.getLong(25),
             )
         }
     }
@@ -870,6 +890,19 @@ internal class SqlHealthRepository(private val dbHelper: OpenSanumDatabase) :
                     if (profile.waistCm != null) put("waist_cm", profile.waistCm) else putNull("waist_cm")
                     if (profile.neckCm != null) put("neck_cm", profile.neckCm) else putNull("neck_cm")
                     if (profile.hipCm != null) put("hip_cm", profile.hipCm) else putNull("hip_cm")
+                    if (profile.wristCm != null) put("wrist_cm", profile.wristCm) else putNull("wrist_cm")
+                    if (profile.forearmCm != null) put("forearm_cm", profile.forearmCm) else putNull("forearm_cm")
+                    if (profile.skinfoldChestMm != null) put("skinfold_chest_mm", profile.skinfoldChestMm) else putNull("skinfold_chest_mm")
+                    if (profile.skinfoldAbdomenMm != null) put("skinfold_abdomen_mm", profile.skinfoldAbdomenMm) else putNull("skinfold_abdomen_mm")
+                    if (profile.skinfoldThighMm != null) put("skinfold_thigh_mm", profile.skinfoldThighMm) else putNull("skinfold_thigh_mm")
+                    if (profile.skinfoldTricepsMm != null) put("skinfold_triceps_mm", profile.skinfoldTricepsMm) else putNull("skinfold_triceps_mm")
+                    if (profile.skinfoldSuprailiacMm != null) put("skinfold_suprailiac_mm", profile.skinfoldSuprailiacMm) else putNull("skinfold_suprailiac_mm")
+                    if (profile.skinfoldMidaxillaryMm != null) put("skinfold_midaxillary_mm", profile.skinfoldMidaxillaryMm) else putNull("skinfold_midaxillary_mm")
+                    if (profile.skinfoldSubscapularMm != null) put("skinfold_subscapular_mm", profile.skinfoldSubscapularMm) else putNull("skinfold_subscapular_mm")
+                    if (profile.referenceBodyFatPercent != null) put("ref_body_fat_pct", profile.referenceBodyFatPercent) else putNull("ref_body_fat_pct")
+                    put("ref_body_fat_source", profile.referenceBodyFatSource.trim().take(32))
+                    if (profile.referenceBaselineEstimatePercent != null) put("ref_baseline_est_pct", profile.referenceBaselineEstimatePercent) else putNull("ref_baseline_est_pct")
+                    put("preferred_bf_method", profile.preferredBodyFatMethod.name)
                     put("blood_type", profile.bloodType.trim().take(16))
                     put("allergies_summary", profile.allergiesSummary.trim().take(500))
                     put("conditions_summary", profile.conditionsSummary.trim().take(500))

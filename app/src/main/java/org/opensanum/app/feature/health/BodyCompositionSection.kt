@@ -1,5 +1,6 @@
 package org.opensanum.app.feature.health
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,14 +19,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Biotech
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Straighten
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -33,6 +37,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -53,9 +61,12 @@ import org.opensanum.designsystem.theme.mono
 import org.opensanum.domain.health.BiologicalSex
 import org.opensanum.domain.health.BmiCategory
 import org.opensanum.domain.health.BmrMethod
+import org.opensanum.domain.health.BodyCompositionCalculator
 import org.opensanum.domain.health.BodyFatCategory
 import org.opensanum.domain.health.BodyFatMethod
+import org.opensanum.domain.health.BodyFatMethodPreference
 import org.opensanum.domain.health.FfmiCategory
+import org.opensanum.domain.health.HealthObservation
 import org.opensanum.domain.health.RiskBand
 import org.opensanum.domain.health.UserHealthProfile
 
@@ -63,13 +74,19 @@ import org.opensanum.domain.health.UserHealthProfile
 @Composable
 internal fun BodyCompositionCard(
     profile: UserHealthProfile,
+    observations: List<HealthObservation> = emptyList(),
     onEditMeasures: () -> Unit,
+    onOpenPrecisionMeasures: () -> Unit = onEditMeasures,
+    onSelectPreferredMethod: (BodyFatMethodPreference) -> Unit = {},
     onLogSnapshot: (Double) -> Unit,
     onExplainTopic: (HealthMetricTopic) -> Unit,
     onAskAssistant: (String) -> Unit,
 ) {
-    val summary = profile.bodyComposition
+    val summary = remember(profile, observations) {
+        BodyCompositionCalculator.calculate(profile, observations)
+    }
     val askPrompt = stringResource(R.string.body_comp_ask_ai_prompt)
+    var showMethodsBreakdown by remember { mutableStateOf(false) }
 
     OpenSanumGroupedCard {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -141,11 +158,7 @@ internal fun BodyCompositionCard(
                                     style = MaterialTheme.typography.headlineMedium.mono(),
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
-                                val methodLabel = when (summary.bodyFatMethod) {
-                                    BodyFatMethod.US_NAVY -> stringResource(R.string.body_comp_method_navy)
-                                    BodyFatMethod.RFM -> stringResource(R.string.body_comp_method_rfm)
-                                    null -> ""
-                                }
+                                val methodLabel = summary.bodyFatMethod?.let { bodyFatMethodLabel(it, profile.referenceBodyFatSource) }.orEmpty()
                                 if (methodLabel.isNotBlank()) {
                                     Text(
                                         text = methodLabel,
@@ -176,6 +189,47 @@ internal fun BodyCompositionCard(
                         Text(
                             text = stringResource(R.string.body_comp_add_neck_hint),
                             style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    summary.calibrationOffsetPercent?.let { offset ->
+                        val sign = if (offset >= 0.0) "+" else ""
+                        val calSrc = summary.calibrationSource.orEmpty().ifBlank {
+                            stringResource(R.string.body_comp_method_reference)
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Tune,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.body_comp_calibrated_badge,
+                                    calSrc,
+                                    "$sign${String.format(Locale.US, "%.1f", offset)}",
+                                ),
+                                style = MaterialTheme.typography.labelSmall.mono(),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+
+                    if (summary.bodyFatRangeMin != null && summary.bodyFatRangeMax != null) {
+                        val methodCount = summary.bodyFatEstimates.count { it.method != BodyFatMethod.TAPE_CONSENSUS }
+                        Text(
+                            text = stringResource(
+                                R.string.body_comp_range_caption,
+                                methodCount,
+                                String.format(Locale.US, "%.1f", summary.bodyFatRangeMin),
+                                String.format(Locale.US, "%.1f", summary.bodyFatRangeMax),
+                            ),
+                            style = MaterialTheme.typography.labelSmall.mono(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -326,6 +380,102 @@ internal fun BodyCompositionCard(
             }
 
             if (summary.bodyFatPercent != null) {
+                OpenSanumHairlineDivider(insetStart = 16.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showMethodsBreakdown = !showMethodsBreakdown }
+                        .padding(horizontal = 16.dp, vertical = 11.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.body_comp_methods_precision),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = if (profile.preferredBodyFatMethod == BodyFatMethodPreference.AUTO) {
+                                stringResource(R.string.body_comp_method_auto_short)
+                            } else {
+                                summary.bodyFatMethod?.let { bodyFatMethodLabel(it, profile.referenceBodyFatSource) }.orEmpty()
+                            },
+                            style = MaterialTheme.typography.labelSmall.mono(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            imageVector = if (showMethodsBreakdown) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                AnimatedVisibility(visible = showMethodsBreakdown) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        MethodSelectionRow(
+                            label = stringResource(R.string.body_comp_method_auto),
+                            valueText = null,
+                            selected = profile.preferredBodyFatMethod == BodyFatMethodPreference.AUTO,
+                            onClick = { onSelectPreferredMethod(BodyFatMethodPreference.AUTO) },
+                        )
+                        summary.bodyFatEstimates.forEach { est ->
+                            val pref = methodToPreference(est.method)
+                            val displayPct = if (summary.calibrationOffsetPercent != null && est.method != BodyFatMethod.REFERENCE_SCAN) {
+                                (est.percent + summary.calibrationOffsetPercent!!).coerceIn(2.0, 70.0)
+                            } else {
+                                est.percent
+                            }
+                            val baseLabel = bodyFatMethodLabel(est.method, profile.referenceBodyFatSource)
+                            val samples = est.sampleCount
+                            val rowLabel = if (est.method == BodyFatMethod.BIA_HEALTH_CONNECT && samples != null) {
+                                stringResource(R.string.body_comp_bia_samples, baseLabel, samples)
+                            } else {
+                                baseLabel
+                            }
+                            MethodSelectionRow(
+                                label = rowLabel,
+                                valueText = "${String.format(Locale.US, "%.1f", displayPct)}%",
+                                selected = profile.preferredBodyFatMethod == pref,
+                                onClick = { onSelectPreferredMethod(pref) },
+                            )
+                        }
+                        FilledTonalButton(
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            onClick = onOpenPrecisionMeasures,
+                            modifier = Modifier.padding(top = 4.dp),
+                        ) {
+                            Icon(Icons.Rounded.Straighten, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.body_comp_add_precision_btn),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
+                }
+
                 OpenSanumHairlineDivider(insetStart = 0.dp)
                 FlowRow(
                     modifier = Modifier
@@ -359,8 +509,13 @@ internal fun BodyCompositionCard(
 }
 
 @Composable
-internal fun BodyCompositionLivePreview(profile: UserHealthProfile) {
-    val summary = profile.bodyComposition
+internal fun BodyCompositionLivePreview(
+    profile: UserHealthProfile,
+    observations: List<HealthObservation> = emptyList(),
+) {
+    val summary = remember(profile, observations) {
+        BodyCompositionCalculator.calculate(profile, observations)
+    }
     if (!summary.hasAnyMetric) return
 
     OpenSanumGroupedCard {
@@ -633,6 +788,79 @@ private fun riskBandLabelAndColor(band: RiskBand): Pair<String, Color> = when (b
     RiskBand.HEALTHY -> stringResource(R.string.risk_band_healthy) to OpenSanumTheme.colors.success
     RiskBand.MODERATE -> stringResource(R.string.risk_band_moderate) to OpenSanumTheme.colors.warning
     RiskBand.HIGH -> stringResource(R.string.risk_band_high) to MaterialTheme.colorScheme.error
+}
+
+@Composable
+private fun MethodSelectionRow(
+    label: String,
+    valueText: String?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp, horizontal = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+            } else {
+                Spacer(Modifier.size(16.dp))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (valueText != null) {
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.labelMedium.mono(),
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun bodyFatMethodLabel(method: BodyFatMethod, referenceSource: String): String = when (method) {
+    BodyFatMethod.REFERENCE_SCAN -> referenceSource.trim().ifBlank { stringResource(R.string.body_comp_method_reference) }
+    BodyFatMethod.JACKSON_POLLOCK_7 -> stringResource(R.string.body_comp_method_jp7)
+    BodyFatMethod.JACKSON_POLLOCK_3 -> stringResource(R.string.body_comp_method_jp3)
+    BodyFatMethod.BIA_HEALTH_CONNECT -> stringResource(R.string.body_comp_method_bia)
+    BodyFatMethod.TAPE_CONSENSUS -> stringResource(R.string.body_comp_method_consensus)
+    BodyFatMethod.US_NAVY -> stringResource(R.string.body_comp_method_navy)
+    BodyFatMethod.COVERT_BAILEY -> stringResource(R.string.body_comp_method_covert)
+    BodyFatMethod.YMCA -> stringResource(R.string.body_comp_method_ymca)
+    BodyFatMethod.RFM -> stringResource(R.string.body_comp_method_rfm)
+}
+
+private fun methodToPreference(method: BodyFatMethod): BodyFatMethodPreference = when (method) {
+    BodyFatMethod.REFERENCE_SCAN -> BodyFatMethodPreference.REFERENCE_SCAN
+    BodyFatMethod.JACKSON_POLLOCK_7 -> BodyFatMethodPreference.JACKSON_POLLOCK_7
+    BodyFatMethod.JACKSON_POLLOCK_3 -> BodyFatMethodPreference.JACKSON_POLLOCK_3
+    BodyFatMethod.BIA_HEALTH_CONNECT -> BodyFatMethodPreference.BIA_HEALTH_CONNECT
+    BodyFatMethod.TAPE_CONSENSUS -> BodyFatMethodPreference.TAPE_CONSENSUS
+    BodyFatMethod.US_NAVY -> BodyFatMethodPreference.US_NAVY
+    BodyFatMethod.COVERT_BAILEY -> BodyFatMethodPreference.COVERT_BAILEY
+    BodyFatMethod.YMCA -> BodyFatMethodPreference.YMCA
+    BodyFatMethod.RFM -> BodyFatMethodPreference.RFM
 }
 
 @Composable

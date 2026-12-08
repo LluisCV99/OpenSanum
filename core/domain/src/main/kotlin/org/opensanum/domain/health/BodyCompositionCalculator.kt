@@ -1,12 +1,26 @@
 package org.opensanum.domain.health
 
+import java.util.Locale
 import kotlin.math.log10
 import kotlin.math.roundToInt
 
 enum class BodyFatMethod {
+    REFERENCE_SCAN,
+    JACKSON_POLLOCK_7,
+    JACKSON_POLLOCK_3,
+    BIA_HEALTH_CONNECT,
+    TAPE_CONSENSUS,
     US_NAVY,
+    COVERT_BAILEY,
+    YMCA,
     RFM,
 }
+
+data class BodyFatEstimate(
+    val method: BodyFatMethod,
+    val percent: Double,
+    val sampleCount: Int? = null,
+)
 
 enum class BodyFatCategory {
     ESSENTIAL,
@@ -47,6 +61,12 @@ data class BodyCompositionSummary(
     val bodyFatPercent: Double? = null,
     val bodyFatMethod: BodyFatMethod? = null,
     val bodyFatCategory: BodyFatCategory? = null,
+    val uncalibratedBodyFatPercent: Double? = null,
+    val calibrationOffsetPercent: Double? = null,
+    val calibrationSource: String? = null,
+    val bodyFatEstimates: List<BodyFatEstimate> = emptyList(),
+    val bodyFatRangeMin: Double? = null,
+    val bodyFatRangeMax: Double? = null,
     val rfmPercent: Double? = null,
     val leanBodyMassKg: Double? = null,
     val fatMassKg: Double? = null,
@@ -72,40 +92,116 @@ data class BodyCompositionSummary(
 }
 
 /**
- * Pure-Kotlin anthropometric body composition calculator.
- * Uses metric (cm, kg) equations: U.S. Navy (Hodgdon & Beckett 1984),
- * Relative Fat Mass (Woolcott & Bergman 2018), FFMI, WHtR (NICE 2022),
- * WHR (WHO), Katch-McArdle BMR, and Mifflin-St Jeor BMR.
+ * Pure-Kotlin anthropometric & multi-source body composition calculator.
+ * Supports Jackson-Pollock 7-site and 3-site skinfold calipers (Siri equation),
+ * 7-day rolling BIA average from Health Connect/wearables, U.S. Navy, Covert Bailey,
+ * YMCA, RFM, Tape Consensus, personal reference scan calibration (DEXA/InBody),
+ * FFMI, WHtR (NICE 2022), WHR (WHO), Katch-McArdle BMR, and Mifflin-St Jeor BMR.
  */
 object BodyCompositionCalculator {
 
-    fun calculate(profile: UserHealthProfile): BodyCompositionSummary {
+    private const val DAY_MILLIS = 86_400_000L
+
+    fun calculate(
+        profile: UserHealthProfile,
+        observations: List<HealthObservation> = emptyList(),
+        nowMillis: Long? = null,
+    ): BodyCompositionSummary {
         val sex = profile.sex
         val heightCm = profile.heightCm?.takeIf { it.isFinite() }
         val weightKg = profile.weightKg?.takeIf { it.isFinite() }
         val waistCm = profile.waistCm?.takeIf { it.isFinite() }
         val neckCm = profile.neckCm?.takeIf { it.isFinite() }
         val hipCm = profile.hipCm?.takeIf { it.isFinite() }
+        val wristCm = profile.wristCm?.takeIf { it.isFinite() }
+        val forearmCm = profile.forearmCm?.takeIf { it.isFinite() }
         val ageYears = profile.ageYears
 
         val bmi = profile.bmi?.takeIf { it.isFinite() }
         val bmiCategory = bmi?.let(::classifyBmi)
 
+        val jp7Bf = computeJacksonPollock7(profile)
+        val jp3Bf = computeJacksonPollock3(profile)
+        val biaAvg = computeBiaAverage(observations, nowMillis)
         val navyBf = computeUsNavyBodyFat(sex, heightCm, waistCm, neckCm, hipCm)
+        val covertBaileyBf = computeCovertBailey(sex, ageYears, waistCm, hipCm, forearmCm, wristCm)
+        val ymcaBf = computeYmca(sex, weightKg, waistCm)
         val rfmBf = computeRfm(sex, heightCm, waistCm)
 
-        val bodyFatPercent: Double?
-        val bodyFatMethod: BodyFatMethod?
-        if (navyBf != null) {
-            bodyFatPercent = navyBf
-            bodyFatMethod = BodyFatMethod.US_NAVY
-        } else if (rfmBf != null) {
-            bodyFatPercent = rfmBf
-            bodyFatMethod = BodyFatMethod.RFM
+        val tapeParts = listOfNotNull(navyBf, covertBaileyBf, ymcaBf)
+        val tapeConsensusBf = if (tapeParts.size >= 2) {
+            tapeParts.average().takeIf { it.isFinite() && it in 2.0..70.0 }
         } else {
-            bodyFatPercent = null
-            bodyFatMethod = null
+            null
         }
+        val refScanBf = profile.referenceBodyFatPercent?.takeIf { it.isFinite() && it in 2.0..70.0 }
+
+        val allEstimates = buildList {
+            jp7Bf?.let { add(BodyFatEstimate(BodyFatMethod.JACKSON_POLLOCK_7, it)) }
+            jp3Bf?.let { add(BodyFatEstimate(BodyFatMethod.JACKSON_POLLOCK_3, it)) }
+            biaAvg?.let { (pct, count) -> add(BodyFatEstimate(BodyFatMethod.BIA_HEALTH_CONNECT, pct, sampleCount = count)) }
+            tapeConsensusBf?.let { add(BodyFatEstimate(BodyFatMethod.TAPE_CONSENSUS, it)) }
+            navyBf?.let { add(BodyFatEstimate(BodyFatMethod.US_NAVY, it)) }
+            covertBaileyBf?.let { add(BodyFatEstimate(BodyFatMethod.COVERT_BAILEY, it)) }
+            ymcaBf?.let { add(BodyFatEstimate(BodyFatMethod.YMCA, it)) }
+            rfmBf?.let { add(BodyFatEstimate(BodyFatMethod.RFM, it)) }
+            refScanBf?.let { add(BodyFatEstimate(BodyFatMethod.REFERENCE_SCAN, it)) }
+        }
+
+        val autoSelected: BodyFatEstimate? = when {
+            jp7Bf != null -> BodyFatEstimate(BodyFatMethod.JACKSON_POLLOCK_7, jp7Bf)
+            jp3Bf != null -> BodyFatEstimate(BodyFatMethod.JACKSON_POLLOCK_3, jp3Bf)
+            biaAvg != null -> BodyFatEstimate(BodyFatMethod.BIA_HEALTH_CONNECT, biaAvg.first, sampleCount = biaAvg.second)
+            tapeConsensusBf != null && covertBaileyBf != null -> BodyFatEstimate(BodyFatMethod.TAPE_CONSENSUS, tapeConsensusBf)
+            navyBf != null -> BodyFatEstimate(BodyFatMethod.US_NAVY, navyBf)
+            ymcaBf != null -> BodyFatEstimate(BodyFatMethod.YMCA, ymcaBf)
+            rfmBf != null -> BodyFatEstimate(BodyFatMethod.RFM, rfmBf)
+            refScanBf != null -> BodyFatEstimate(BodyFatMethod.REFERENCE_SCAN, refScanBf)
+            else -> null
+        }
+
+        val preferredMethod = mapPreferenceToMethod(profile.preferredBodyFatMethod)
+        val selectedEstimate = if (preferredMethod != null) {
+            allEstimates.firstOrNull { it.method == preferredMethod } ?: autoSelected
+        } else {
+            autoSelected
+        }
+
+        val rawSelectedBf = selectedEstimate?.percent
+        val bodyFatMethod = selectedEstimate?.method
+
+        val baselineEst = profile.referenceBaselineEstimatePercent?.takeIf { it.isFinite() && it in 2.0..70.0 }
+        val canCalibrate = rawSelectedBf != null &&
+            bodyFatMethod != null &&
+            bodyFatMethod != BodyFatMethod.REFERENCE_SCAN &&
+            refScanBf != null &&
+            baselineEst != null
+
+        val calibrationOffsetPercent: Double?
+        val calibrationSource: String?
+        val bodyFatPercent: Double?
+        if (canCalibrate) {
+            val offset = (refScanBf!! - baselineEst!!).coerceIn(-10.0, 10.0)
+            calibrationOffsetPercent = offset
+            calibrationSource = profile.referenceBodyFatSource.trim().ifBlank { "Reference" }
+            bodyFatPercent = (rawSelectedBf!! + offset).coerceIn(2.0, 70.0)
+        } else {
+            calibrationOffsetPercent = null
+            calibrationSource = null
+            bodyFatPercent = rawSelectedBf
+        }
+
+        val individualPercents = allEstimates
+            .filter { it.method != BodyFatMethod.TAPE_CONSENSUS }
+            .map { est ->
+                if (calibrationOffsetPercent != null && est.method != BodyFatMethod.REFERENCE_SCAN) {
+                    (est.percent + calibrationOffsetPercent).coerceIn(2.0, 70.0)
+                } else {
+                    est.percent
+                }
+            }
+        val bodyFatRangeMin = if (individualPercents.size >= 2) individualPercents.minOrNull() else null
+        val bodyFatRangeMax = if (individualPercents.size >= 2) individualPercents.maxOrNull() else null
 
         val bodyFatCategory = bodyFatPercent?.let { classifyBodyFat(sex, it) }
 
@@ -198,6 +294,12 @@ object BodyCompositionCalculator {
             bodyFatPercent = bodyFatPercent,
             bodyFatMethod = bodyFatMethod,
             bodyFatCategory = bodyFatCategory,
+            uncalibratedBodyFatPercent = rawSelectedBf,
+            calibrationOffsetPercent = calibrationOffsetPercent,
+            calibrationSource = calibrationSource,
+            bodyFatEstimates = allEstimates,
+            bodyFatRangeMin = bodyFatRangeMin,
+            bodyFatRangeMax = bodyFatRangeMax,
             rfmPercent = rfmBf,
             leanBodyMassKg = leanBodyMassKg,
             fatMassKg = fatMassKg,
@@ -214,6 +316,141 @@ object BodyCompositionCalculator {
             bmiCategory = bmiCategory,
             bmiLikelyOverestimatesFat = bmiLikelyOverestimatesFat,
         )
+    }
+
+    private fun mapPreferenceToMethod(pref: BodyFatMethodPreference): BodyFatMethod? = when (pref) {
+        BodyFatMethodPreference.AUTO -> null
+        BodyFatMethodPreference.JACKSON_POLLOCK_7 -> BodyFatMethod.JACKSON_POLLOCK_7
+        BodyFatMethodPreference.JACKSON_POLLOCK_3 -> BodyFatMethod.JACKSON_POLLOCK_3
+        BodyFatMethodPreference.BIA_HEALTH_CONNECT -> BodyFatMethod.BIA_HEALTH_CONNECT
+        BodyFatMethodPreference.TAPE_CONSENSUS -> BodyFatMethod.TAPE_CONSENSUS
+        BodyFatMethodPreference.US_NAVY -> BodyFatMethod.US_NAVY
+        BodyFatMethodPreference.COVERT_BAILEY -> BodyFatMethod.COVERT_BAILEY
+        BodyFatMethodPreference.YMCA -> BodyFatMethod.YMCA
+        BodyFatMethodPreference.RFM -> BodyFatMethod.RFM
+        BodyFatMethodPreference.REFERENCE_SCAN -> BodyFatMethod.REFERENCE_SCAN
+    }
+
+    private fun computeJacksonPollock7(profile: UserHealthProfile): Double? {
+        val age = profile.ageYears?.takeIf { it in 15..100 } ?: return null
+        val sex = profile.sex
+        if (sex == BiologicalSex.UNSPECIFIED) return null
+        val sites = listOf(
+            profile.skinfoldChestMm,
+            profile.skinfoldMidaxillaryMm,
+            profile.skinfoldTricepsMm,
+            profile.skinfoldSubscapularMm,
+            profile.skinfoldAbdomenMm,
+            profile.skinfoldSuprailiacMm,
+            profile.skinfoldThighMm,
+        ).map { v -> v?.takeIf { it.isFinite() && it in 2.0..100.0 } ?: return null }
+        val sum = sites.sum()
+        val density = when (sex) {
+            BiologicalSex.MALE -> 1.112 - 0.00043499 * sum + 0.00000055 * sum * sum - 0.00028826 * age
+            BiologicalSex.FEMALE -> 1.097 - 0.00046971 * sum + 0.00000056 * sum * sum - 0.00012828 * age
+            BiologicalSex.UNSPECIFIED -> return null
+        }
+        if (!density.isFinite() || density <= 0.0) return null
+        val bf = 495.0 / density - 450.0
+        return bf.takeIf { it.isFinite() && it in 2.0..70.0 }
+    }
+
+    private fun computeJacksonPollock3(profile: UserHealthProfile): Double? {
+        val age = profile.ageYears?.takeIf { it in 15..100 } ?: return null
+        val sex = profile.sex
+        val density = when (sex) {
+            BiologicalSex.MALE -> {
+                val chest = profile.skinfoldChestMm?.takeIf { it.isFinite() && it in 2.0..100.0 } ?: return null
+                val abdomen = profile.skinfoldAbdomenMm?.takeIf { it.isFinite() && it in 2.0..100.0 } ?: return null
+                val thigh = profile.skinfoldThighMm?.takeIf { it.isFinite() && it in 2.0..100.0 } ?: return null
+                val s = chest + abdomen + thigh
+                1.10938 - 0.0008267 * s + 0.0000016 * s * s - 0.0002574 * age
+            }
+            BiologicalSex.FEMALE -> {
+                val triceps = profile.skinfoldTricepsMm?.takeIf { it.isFinite() && it in 2.0..100.0 } ?: return null
+                val suprailiac = profile.skinfoldSuprailiacMm?.takeIf { it.isFinite() && it in 2.0..100.0 } ?: return null
+                val thigh = profile.skinfoldThighMm?.takeIf { it.isFinite() && it in 2.0..100.0 } ?: return null
+                val s = triceps + suprailiac + thigh
+                1.0994921 - 0.0009929 * s + 0.0000023 * s * s - 0.0001392 * age
+            }
+            BiologicalSex.UNSPECIFIED -> return null
+        }
+        if (!density.isFinite() || density <= 0.0) return null
+        val bf = 495.0 / density - 450.0
+        return bf.takeIf { it.isFinite() && it in 2.0..70.0 }
+    }
+
+    private fun computeBiaAverage(
+        observations: List<HealthObservation>,
+        nowMillis: Long?,
+    ): Pair<Double, Int>? {
+        if (observations.isEmpty()) return null
+        val matching = observations.mapNotNull { obs ->
+            val src = obs.source.lowercase(Locale.US)
+            val isBiaSource = src.startsWith("health-connect:") || src.startsWith("wearable:")
+            if (!isBiaSource) return@mapNotNull null
+            val lowerLabel = obs.label.lowercase(Locale.US)
+            val isBodyFat = obs.code.equals("body_fat", ignoreCase = true) ||
+                "body fat" in lowerLabel ||
+                "greix corporal" in lowerLabel ||
+                "grasa corporal" in lowerLabel
+            if (!isBodyFat) return@mapNotNull null
+            val pct = obs.numericValue?.toDouble()?.takeIf { it.isFinite() && it in 2.0..70.0 }
+                ?: return@mapNotNull null
+            obs.observedAt to pct
+        }
+        if (matching.isEmpty()) return null
+        val latest = matching.maxOf { it.first }
+        if (nowMillis != null && latest < nowMillis - 60L * DAY_MILLIS) return null
+        val windowStart = latest - 7L * DAY_MILLIS
+        val windowValues = matching.filter { it.first >= windowStart }.map { it.second }
+        if (windowValues.isEmpty()) return null
+        val avg = windowValues.average().takeIf { it.isFinite() && it in 2.0..70.0 } ?: return null
+        return avg to windowValues.size
+    }
+
+    private fun computeCovertBailey(
+        sex: BiologicalSex,
+        ageYears: Int?,
+        waistCm: Double?,
+        hipCm: Double?,
+        forearmCm: Double?,
+        wristCm: Double?,
+    ): Double? {
+        if (sex != BiologicalSex.MALE) return null
+        val age = ageYears?.takeIf { it in 15..100 } ?: return null
+        val waist = waistCm?.takeIf { it in 40.0..220.0 } ?: return null
+        val hip = hipCm?.takeIf { it in 50.0..220.0 } ?: return null
+        val forearm = forearmCm?.takeIf { it in 15.0..55.0 } ?: return null
+        val wrist = wristCm?.takeIf { it in 10.0..30.0 } ?: return null
+        val waistIn = waist / 2.54
+        val hipIn = hip / 2.54
+        val forearmIn = forearm / 2.54
+        val wristIn = wrist / 2.54
+        val bf = if (age <= 30) {
+            waistIn + 0.5 * hipIn - 3.0 * forearmIn - wristIn
+        } else {
+            waistIn + 0.5 * hipIn - 2.7 * forearmIn - wristIn
+        }
+        return bf.takeIf { it.isFinite() && it in 2.0..70.0 }
+    }
+
+    private fun computeYmca(
+        sex: BiologicalSex,
+        weightKg: Double?,
+        waistCm: Double?,
+    ): Double? {
+        if (sex == BiologicalSex.UNSPECIFIED) return null
+        val weight = weightKg?.takeIf { it in 30.0..300.0 } ?: return null
+        val waist = waistCm?.takeIf { it in 40.0..220.0 } ?: return null
+        val weightLb = weight * 2.20462262
+        val waistIn = waist / 2.54
+        val bf = when (sex) {
+            BiologicalSex.MALE -> ((4.15 * waistIn - 0.082 * weightLb - 98.42) / weightLb) * 100.0
+            BiologicalSex.FEMALE -> ((4.15 * waistIn - 0.082 * weightLb - 76.76) / weightLb) * 100.0
+            BiologicalSex.UNSPECIFIED -> return null
+        }
+        return bf.takeIf { it.isFinite() && it in 2.0..70.0 }
     }
 
     private fun computeUsNavyBodyFat(

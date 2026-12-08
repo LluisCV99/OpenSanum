@@ -365,6 +365,41 @@
     <string name="body_comp_body_fat">Gordura corporal</string>
     <string name="body_comp_method_navy">U.S. Navy</string>
     <string name="body_comp_method_rfm">RFM</string>
+    <string name="body_comp_method_jp7">Jackson–Pollock 7</string>
+    <string name="body_comp_method_jp3">Jackson–Pollock 3</string>
+    <string name="body_comp_method_bia">BIA (média 7d)</string>
+    <string name="body_comp_method_consensus">Consenso fita</string>
+    <string name="body_comp_method_covert">Covert Bailey</string>
+    <string name="body_comp_method_ymca">YMCA</string>
+    <string name="body_comp_method_reference">Exame de referência</string>
+    <string name="body_comp_method_auto">Auto (melhor disponível)</string>
+    <string name="body_comp_method_auto_short">Auto</string>
+    <string name="body_comp_methods_precision">Métodos e precisão</string>
+    <string name="body_comp_add_precision_btn">Adicionar pregas, fita alargada ou DEXA</string>
+    <string name="body_comp_calibrated_badge">Calibrado · %1$s (%2$s%%)</string>
+    <string name="body_comp_range_caption">Intervalo entre %1$d métodos: %2$s%% – %3$s%%</string>
+    <string name="body_comp_bia_samples">%1$s (%2$d)</string>
+    <string name="profile_extended_tape_section">Fita alargada (Covert Bailey · opcional)</string>
+    <string name="profile_extended_tape_hint">Pulso e antebraço desbloqueiam Covert Bailey e o Consenso de 3 fórmulas.</string>
+    <string name="profile_wrist">Pulso</string>
+    <string name="profile_forearm">Antebraço</string>
+    <string name="profile_caliper_section">Adipómetro (pregas em mm · opcional)</string>
+    <string name="profile_caliper_how_to">Como medir</string>
+    <string name="profile_caliper_hint">Insere os 3 pontos base (Jackson–Pollock 3) ou expande para 7 pontos.</string>
+    <string name="profile_caliper_show_7">Adicionar 4 pontos extra (precisão 7 pontos)</string>
+    <string name="profile_caliper_hide_7">Ocultar os 4 pontos extra</string>
+    <string name="skinfold_chest">Peito</string>
+    <string name="skinfold_abdomen">Abdómen</string>
+    <string name="skinfold_thigh">Coxa</string>
+    <string name="skinfold_triceps">Tríceps</string>
+    <string name="skinfold_suprailiac">Supra-ilíaca</string>
+    <string name="skinfold_midaxillary">Axilar média</string>
+    <string name="skinfold_subscapular">Subescapular</string>
+    <string name="profile_calibration_section">Calibração com exame (opcional)</string>
+    <string name="profile_calibration_hint">Insere um resultado DEXA, InBody ou BodPod para aplicar um ajuste pessoal às estimativas futuras.</string>
+    <string name="profile_calibration_value">Gordura de referência</string>
+    <string name="profile_calibration_clear">Limpar</string>
+    <string name="profile_calibration_preview">Ajuste pessoal: %1$s%%</string>
     <string name="body_comp_lean_mass">Massa magra</string>
     <string name="body_comp_fat_mass">Massa gorda</string>
     <string name="body_comp_ffmi">FFMI</string>
@@ -521,13 +556,17 @@
     <string name="measure_hip_steps">1. Fique direito com os pés juntos.\n2. Passe a fita horizontalmente pela parte mais larga dos glúteos.\n3. Confirme ao espelho que fica bem nivelada.</string>
     <string name="measure_hip_mistakes">• Não meça por cima de roupa grossa.\n• Evite o osso pélvico se o ponto mais largo for mais abaixo.</string>
     <string name="measure_hip_why">Serve para o rácio Cintura/Quadril (WHR) e é necessária na fórmula U.S. Navy para mulheres.</string>
+    <string name="measure_tab_caliper">Adipómetro</string>
+    <string name="measure_caliper_steps">1. Pinça uma prega de pele e gordura (sem músculo) entre o polegar e o indicador.\n2. Coloca o adipómetro 1 cm abaixo dos dedos, perpendicular à prega, e lê após 2 segundos.\n3. Faz 2–3 medições por ponto no lado direito e insere a média em mm.</string>
+    <string name="measure_caliper_mistakes">• Não meças logo após treino intenso nem com a pele húmida.\n• Não largues os dedos enquanto lês o valor.</string>
+    <string name="measure_caliper_why" formatted="false">As equações Jackson–Pollock de 3 e 7 pregas medem a gordura subcutânea diretamente (±2–3% vs DEXA).</string>
     <string name="measure_tab_rhr">FC repouso</string>
     <string name="measure_rhr_steps">1. Meça ao acordar, ainda deitado e tranquilo.\n2. Use a pulseira durante a noite ou conte o pulso 30 segundos × 2.\n3. Registe em Saúde → Registos → Resting Heart Rate.</string>
     <string name="measure_rhr_mistakes">• Não meça após café, stress ou caminhar.\n• Um valor isolado alto após dormir mal é normal; olhe para a média de 7 dias.</string>
     <string name="measure_rhr_why">A FC em repouso permite estimar o VO₂ max, as zonas Karvonen e a recuperação.</string>
     <string name="help_bf_what" formatted="false">A percentagem do seu peso total correspondente a gordura, separada de músculo, osso, órgãos e água.</string>
     <string name="help_bf_read" formatted="false">Homens: Atlético 6–13%, Fitness 14–17%, Aceitável 18–24%, Alto ≥25%.\nMulheres: Atlético 14–20%, Fitness 21–24%, Aceitável 25–31%, Alto ≥32%.</string>
-    <string name="help_bf_tip">Estimado com a fórmula U.S. Navy (ou RFM com cintura e altura). Muito mais rigoroso que o IMC para corpos musculados.</string>
+    <string name="help_bf_tip">Prioriza adipómetro Jackson–Pollock 7/3, média BIA 7d (Health Connect), consenso de fita (U.S. Navy, Covert Bailey, YMCA) e calibração DEXA.</string>
     <string name="help_lean_what">Massa magra é tudo exceto gordura (músculo, osso, órgãos, água). Massa gorda é o peso total de gordura em kg.</string>
     <string name="help_lean_read">No treino de força ou perda de peso, pretende-se manter ou subir a massa magra enquanto desce a gordura.</string>
     <string name="help_lean_tip" formatted="false">Calculada automaticamente como Peso × (1 − % Gordura).</string>

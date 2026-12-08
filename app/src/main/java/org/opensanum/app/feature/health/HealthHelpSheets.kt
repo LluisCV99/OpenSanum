@@ -87,6 +87,12 @@ internal enum class MeasurementStep(
         mistakesRes = R.string.measure_hip_mistakes,
         whyRes = R.string.measure_hip_why,
     ),
+    CALIPER(
+        tabRes = R.string.measure_tab_caliper,
+        stepsRes = R.string.measure_caliper_steps,
+        mistakesRes = R.string.measure_caliper_mistakes,
+        whyRes = R.string.measure_caliper_why,
+    ),
     RESTING_HR(
         tabRes = R.string.measure_tab_rhr,
         stepsRes = R.string.measure_rhr_steps,
@@ -700,6 +706,27 @@ private fun MeasurementDiagramCanvas(step: MeasurementStep) {
                     radius = 5.5.dp.toPx(),
                     center = heartCenter,
                 )
+            }
+            MeasurementStep.CALIPER -> {
+                val pinchPoints = listOf(
+                    Offset(cx - w * 0.09f, chestY * 0.88f),
+                    Offset(cx + w * 0.05f, waistY + 2.dp.toPx()),
+                    Offset(cx - w * 0.11f, thighY - 6.dp.toPx()),
+                    Offset(cx + w * 0.22f, chestY * 0.82f),
+                    Offset(cx - w * 0.15f, (waistY + hipY) * 0.5f),
+                )
+                pinchPoints.forEach { pt ->
+                    drawCircle(
+                        color = accent.copy(alpha = 0.22f),
+                        radius = 8.dp.toPx(),
+                        center = pt,
+                    )
+                    drawCircle(
+                        color = accent,
+                        radius = 3.5.dp.toPx(),
+                        center = pt,
+                    )
+                }
             }
         }
     }

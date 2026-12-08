@@ -427,6 +427,11 @@ class GenerationCoordinator(
                 healthRepository.listBodySymptoms()
             }
             val cardioSummary = CardiovascularAnalyticsCalculator.calculate(healthProfile, allObservations)
+            val bodyCompSummary = org.opensanum.domain.health.BodyCompositionCalculator.calculate(
+                profile = healthProfile,
+                observations = allObservations,
+                nowMillis = now,
+            )
             val activeEpisodes = withContext(ioDispatcher) {
                 episodeRepository?.listEpisodes(includeArchived = false).orEmpty()
             }
@@ -467,6 +472,7 @@ class GenerationCoordinator(
                 activeEpisodes = activeEpisodes,
                 availableMetricsCatalog = if (telemetry.matchedMetricNames.isEmpty()) telemetry.availableCatalog else emptyList(),
                 cardiovascularSummary = cardioSummary,
+                bodyCompositionSummary = bodyCompSummary,
             )
 
             val engineState = engine.initialize(backendPreference, requiresVision = images.isNotEmpty())

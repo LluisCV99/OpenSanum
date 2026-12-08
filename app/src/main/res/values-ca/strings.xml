@@ -365,6 +365,41 @@
     <string name="body_comp_body_fat">Greix corporal</string>
     <string name="body_comp_method_navy">U.S. Navy</string>
     <string name="body_comp_method_rfm">RFM</string>
+    <string name="body_comp_method_jp7">Jackson–Pollock 7</string>
+    <string name="body_comp_method_jp3">Jackson–Pollock 3</string>
+    <string name="body_comp_method_bia">BIA (mitjana 7d)</string>
+    <string name="body_comp_method_consensus">Consens de cinta</string>
+    <string name="body_comp_method_covert">Covert Bailey</string>
+    <string name="body_comp_method_ymca">YMCA</string>
+    <string name="body_comp_method_reference">Prova de referència</string>
+    <string name="body_comp_method_auto">Automàtic (millor disponible)</string>
+    <string name="body_comp_method_auto_short">Auto</string>
+    <string name="body_comp_methods_precision">Mètodes i precisió</string>
+    <string name="body_comp_add_precision_btn">Afegir plecs, cinta ampliada o DEXA</string>
+    <string name="body_comp_calibrated_badge">Calibrat · %1$s (%2$s%%)</string>
+    <string name="body_comp_range_caption">Rang entre %1$d mètodes: %2$s%% – %3$s%%</string>
+    <string name="body_comp_bia_samples">%1$s (%2$d)</string>
+    <string name="profile_extended_tape_section">Cinta ampliada (Covert Bailey · opcional)</string>
+    <string name="profile_extended_tape_hint">Canell i avantbraç desbloquegen Covert Bailey i el Consens de 3 fórmules.</string>
+    <string name="profile_wrist">Canell</string>
+    <string name="profile_forearm">Avantbraç</string>
+    <string name="profile_caliper_section">Plicòmetre (plecs en mm · opcional)</string>
+    <string name="profile_caliper_how_to">Com pessigar</string>
+    <string name="profile_caliper_hint">Introdueix els 3 plecs bàsics (Jackson–Pollock 3) o amplia als 7 punts.</string>
+    <string name="profile_caliper_show_7">Afegir 4 plecs extra (precisió 7 punts)</string>
+    <string name="profile_caliper_hide_7">Amagar els 4 plecs extra</string>
+    <string name="skinfold_chest">Pit</string>
+    <string name="skinfold_abdomen">Abdomen</string>
+    <string name="skinfold_thigh">Cuixa</string>
+    <string name="skinfold_triceps">Tríceps</string>
+    <string name="skinfold_suprailiac">Supraïlíac</string>
+    <string name="skinfold_midaxillary">Axil·lar mitjà</string>
+    <string name="skinfold_subscapular">Subescapular</string>
+    <string name="profile_calibration_section">Calibratge amb prova de referència (opcional)</string>
+    <string name="profile_calibration_hint">Introdueix una DEXA, InBody o BodPod per aplicar el teu offset personal a futures estimacions.</string>
+    <string name="profile_calibration_value">Greix de referència</string>
+    <string name="profile_calibration_clear">Esborra</string>
+    <string name="profile_calibration_preview">Offset personal: %1$s%%</string>
     <string name="body_comp_lean_mass">Massa magra</string>
     <string name="body_comp_fat_mass">Massa grassa</string>
     <string name="body_comp_ffmi">FFMI</string>
@@ -521,13 +556,17 @@
     <string name="measure_hip_steps">1. Posa\'t dret amb els peus junts.\n2. Passa la cinta horitzontalment per la part més ampla dels glutis.\n3. Comprova al mirall que la cinta quedi completament horitzontal.</string>
     <string name="measure_hip_mistakes">• No et mesuris per sobre de roba gruixuda.\n• No la posis a l\'os del maluc si la part més ampla queda una mica més avall.</string>
     <string name="measure_hip_why" formatted="false">Serveix per calcular la ràtio Cintura/Maluc (WHR) i és necessària per al % de greix U.S. Navy en dones.</string>
+    <string name="measure_tab_caliper">Plicòmetre</string>
+    <string name="measure_caliper_steps">1. Pessiga un plec de pell i greix (sense múscul) entre el polze i l\'índex.\n2. Col·loca les pinces del plicòmetre 1 cm per sota dels dits, perpendiculars al plec, i llegeix al cap de 2 segons.\n3. Fes 2–3 mesures per punt al costat dret i introdueix la mitjana en mm.</string>
+    <string name="measure_caliper_mistakes">• No mesuris just després d\'entrenar fort ni amb la pell humida.\n• No deixis anar els dits mentre llegeixes l\'escala del plicòmetre.</string>
+    <string name="measure_caliper_why" formatted="false">Les equacions de Jackson–Pollock 3 i 7 plecs mesuren el greix subcutani directament (±2–3% respecte a DEXA).</string>
     <string name="measure_tab_rhr">FC repòs</string>
     <string name="measure_rhr_steps">1. Mesura-la just en despertar-te, encara estirat al llit i tranquil.\n2. Porta la polsera/rellotge a la nit, o compta les pulsacions al canell/coll durant 30 segons × 2.\n3. Registra-la a Salut → Registres → Resting Heart Rate.</string>
     <string name="measure_rhr_mistakes">• No la mesuris després de prendre cafè, estrès o caminar.\n• Un dia puntual alt després de dormir poc és normal; fixa\'t en la mitjana de 7 dies.</string>
     <string name="measure_rhr_why">La FC en repòs permet calcular el teu VO₂ max estimat, les zones Karvonen personalitzades i l\'estat de recuperació.</string>
     <string name="help_bf_what" formatted="false">El percentatge del teu pes total que correspon a teixit gras, separant-lo del múscul, os, òrgans i aigua.</string>
     <string name="help_bf_read" formatted="false">Homes: Atlètic 6–13%, Fitness 14–17%, Acceptable 18–24%, Elevat ≥25%.\nDones: Atlètic 14–20%, Fitness 21–24%, Acceptable 25–31%, Elevat ≥32%.</string>
-    <string name="help_bf_tip">Estimat amb la fórmula U.S. Navy (o RFM si només poses cintura i altura). Molt més fiable que l\'IMC si tens bona massa muscular.</string>
+    <string name="help_bf_tip">Prioritza plicòmetre Jackson–Pollock 7/3, mitjana de 7 dies de BIA (Health Connect), consens de cinta (U.S. Navy, Covert Bailey, YMCA) i calibratge personal amb DEXA.</string>
     <string name="help_lean_what">La massa magra és tot el que no és greix (múscul, ossos, òrgans i aigua). La massa grassa és el pes total de greix en kg.</string>
     <string name="help_lean_read">Quan entrenes força o perds greix, l\'objectiu és mantenir o pujar la massa magra mentre baixa la massa grassa.</string>
     <string name="help_lean_tip" formatted="false">Es calcula automàticament com a Pes × (1 − % Greix) així que hi ha dades de greix corporal.</string>

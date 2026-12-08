@@ -1,11 +1,13 @@
 package org.opensanum.domain.health
 
+import java.math.BigDecimal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.opensanum.domain.common.ObservationId
 
 class BodyCompositionCalculatorTest {
 
@@ -206,5 +208,187 @@ class BodyCompositionCalculatorTest {
         assertNull(unspecified.bmrKcal)
         assertNotNull(unspecified.bmi)
         assertNotNull(unspecified.waistToHeightRatio)
+    }
+
+    @Test
+    fun calculatesJacksonPollock3And7SiteSkinfolds() {
+        val jp3Male = UserHealthProfile(
+            sex = BiologicalSex.MALE,
+            ageYears = 30,
+            heightCm = 180.0,
+            weightKg = 82.0,
+            skinfoldChestMm = 10.0,
+            skinfoldAbdomenMm = 18.0,
+            skinfoldThighMm = 14.0,
+        ).bodyComposition
+        assertEquals(BodyFatMethod.JACKSON_POLLOCK_3, jp3Male.bodyFatMethod)
+        assertNotNull(jp3Male.bodyFatPercent)
+        assertTrue(jp3Male.bodyFatPercent!! in 11.0..15.0)
+
+        val jp7Female = UserHealthProfile(
+            sex = BiologicalSex.FEMALE,
+            ageYears = 29,
+            heightCm = 165.0,
+            weightKg = 60.0,
+            skinfoldChestMm = 12.0,
+            skinfoldMidaxillaryMm = 13.0,
+            skinfoldTricepsMm = 16.0,
+            skinfoldSubscapularMm = 14.0,
+            skinfoldAbdomenMm = 18.0,
+            skinfoldSuprailiacMm = 15.0,
+            skinfoldThighMm = 20.0,
+        ).bodyComposition
+        assertEquals(BodyFatMethod.JACKSON_POLLOCK_7, jp7Female.bodyFatMethod)
+        assertNotNull(jp7Female.bodyFatPercent)
+        assertTrue(jp7Female.bodyFatPercent!! in 18.0..24.0)
+    }
+
+    @Test
+    fun calculatesBia7DayAverageAndIgnoresManualOrStaleObservations() {
+        val now = 1_750_000_000_000L
+        val day = 86_400_000L
+        val obs = listOf(
+            HealthObservation(
+                id = ObservationId("hc-1"),
+                code = "body_fat",
+                label = "Body Fat",
+                rawValue = "16.0",
+                numericValue = BigDecimal("16.0"),
+                unit = "%",
+                source = "health-connect:com.samsung.shealth",
+                verificationStatus = VerificationStatus.IMPORTED,
+                observedAt = now - day,
+            ),
+            HealthObservation(
+                id = ObservationId("hc-2"),
+                code = "body_fat",
+                label = "Body Fat",
+                rawValue = "17.0",
+                numericValue = BigDecimal("17.0"),
+                unit = "%",
+                source = "health-connect:com.withings",
+                verificationStatus = VerificationStatus.IMPORTED,
+                observedAt = now - 3 * day,
+            ),
+            // Outside 7-day window relative to latest (now - 1d)
+            HealthObservation(
+                id = ObservationId("hc-old"),
+                code = "body_fat",
+                label = "Body Fat",
+                rawValue = "25.0",
+                numericValue = BigDecimal("25.0"),
+                unit = "%",
+                source = "health-connect:com.withings",
+                verificationStatus = VerificationStatus.IMPORTED,
+                observedAt = now - 20 * day,
+            ),
+            // Manual log must be ignored by BIA aggregation
+            HealthObservation(
+                id = ObservationId("man-1"),
+                code = "body_fat",
+                label = "Body Fat",
+                rawValue = "30.0",
+                numericValue = BigDecimal("30.0"),
+                unit = "%",
+                source = "manual",
+                verificationStatus = VerificationStatus.CONFIRMED,
+                observedAt = now,
+            ),
+        )
+        val summary = BodyCompositionCalculator.calculate(
+            profile = UserHealthProfile(sex = BiologicalSex.MALE, heightCm = 180.0, weightKg = 80.0),
+            observations = obs,
+            nowMillis = now,
+        )
+        assertEquals(BodyFatMethod.BIA_HEALTH_CONNECT, summary.bodyFatMethod)
+        assertEquals(16.5, summary.bodyFatPercent!!, 0.05)
+        assertEquals(2, summary.bodyFatEstimates.first { it.method == BodyFatMethod.BIA_HEALTH_CONNECT }.sampleCount)
+
+        // Stale >60d should be ignored
+        val staleSummary = BodyCompositionCalculator.calculate(
+            profile = UserHealthProfile(sex = BiologicalSex.MALE, heightCm = 180.0, weightKg = 80.0),
+            observations = obs,
+            nowMillis = now + 90 * day,
+        )
+        assertNull(staleSummary.bodyFatPercent)
+    }
+
+    @Test
+    fun calculatesCovertBaileyYmcaAndTapeConsensus() {
+        val profile = UserHealthProfile(
+            sex = BiologicalSex.MALE,
+            ageYears = 30,
+            heightCm = 180.0,
+            weightKg = 85.0,
+            waistCm = 86.0,
+            neckCm = 40.0,
+            hipCm = 98.0,
+            wristCm = 17.5,
+            forearmCm = 30.5,
+        )
+        val summary = BodyCompositionCalculator.calculate(profile)
+        assertEquals(BodyFatMethod.TAPE_CONSENSUS, summary.bodyFatMethod)
+        assertTrue(summary.bodyFatEstimates.any { it.method == BodyFatMethod.US_NAVY })
+        assertTrue(summary.bodyFatEstimates.any { it.method == BodyFatMethod.COVERT_BAILEY })
+        assertTrue(summary.bodyFatEstimates.any { it.method == BodyFatMethod.YMCA })
+        assertNotNull(summary.bodyFatRangeMin)
+        assertNotNull(summary.bodyFatRangeMax)
+        assertTrue(summary.bodyFatRangeMax!! >= summary.bodyFatRangeMin!!)
+    }
+
+    @Test
+    fun appliesPersonalDexaCalibrationOffsetAndPreferredMethodOverride() {
+        val baseProfile = UserHealthProfile(
+            sex = BiologicalSex.MALE,
+            ageYears = 30,
+            heightCm = 178.0,
+            weightKg = 84.0,
+            waistCm = 89.0,
+            neckCm = 39.0,
+            skinfoldChestMm = 12.0,
+            skinfoldAbdomenMm = 20.0,
+            skinfoldThighMm = 15.0,
+        )
+        val uncalibrated = BodyCompositionCalculator.calculate(
+            baseProfile.copy(preferredBodyFatMethod = BodyFatMethodPreference.US_NAVY),
+        )
+        val navyRaw = uncalibrated.bodyFatPercent!!
+
+        // Calibrate with DEXA = 15.6% when Navy was ~18.7%
+        val calibrated = BodyCompositionCalculator.calculate(
+            baseProfile.copy(
+                preferredBodyFatMethod = BodyFatMethodPreference.US_NAVY,
+                referenceBodyFatPercent = 15.6,
+                referenceBodyFatSource = "DEXA",
+                referenceBaselineEstimatePercent = navyRaw,
+            ),
+        )
+        assertEquals(BodyFatMethod.US_NAVY, calibrated.bodyFatMethod)
+        assertEquals(15.6, calibrated.bodyFatPercent!!, 0.05)
+        assertEquals("DEXA", calibrated.calibrationSource)
+        assertEquals(15.6 - navyRaw, calibrated.calibrationOffsetPercent!!, 0.05)
+
+        // When waist drops later, calibrated estimate tracks the drop
+        val leaner = BodyCompositionCalculator.calculate(
+            baseProfile.copy(
+                waistCm = 85.0,
+                preferredBodyFatMethod = BodyFatMethodPreference.US_NAVY,
+                referenceBodyFatPercent = 15.6,
+                referenceBodyFatSource = "DEXA",
+                referenceBaselineEstimatePercent = navyRaw,
+            ),
+        )
+        assertTrue(leaner.bodyFatPercent!! < 15.6)
+
+        // Offset clamp check (±10%)
+        val clamped = BodyCompositionCalculator.calculate(
+            baseProfile.copy(
+                preferredBodyFatMethod = BodyFatMethodPreference.US_NAVY,
+                referenceBodyFatPercent = 5.0,
+                referenceBodyFatSource = "DEXA",
+                referenceBaselineEstimatePercent = 25.0,
+            ),
+        )
+        assertEquals(-10.0, clamped.calibrationOffsetPercent!!, 0.001)
     }
 }

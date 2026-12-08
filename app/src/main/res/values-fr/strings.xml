@@ -365,6 +365,41 @@
     <string name="body_comp_body_fat">Masse grasse</string>
     <string name="body_comp_method_navy">U.S. Navy</string>
     <string name="body_comp_method_rfm">RFM</string>
+    <string name="body_comp_method_jp7">Jackson–Pollock 7</string>
+    <string name="body_comp_method_jp3">Jackson–Pollock 3</string>
+    <string name="body_comp_method_bia">BIA (moy. 7j)</string>
+    <string name="body_comp_method_consensus">Consensus ruban</string>
+    <string name="body_comp_method_covert">Covert Bailey</string>
+    <string name="body_comp_method_ymca">YMCA</string>
+    <string name="body_comp_method_reference">Scan de référence</string>
+    <string name="body_comp_method_auto">Auto (meilleur disponible)</string>
+    <string name="body_comp_method_auto_short">Auto</string>
+    <string name="body_comp_methods_precision">Méthodes et précision</string>
+    <string name="body_comp_add_precision_btn">Ajouter plis, ruban étendu ou DEXA</string>
+    <string name="body_comp_calibrated_badge">Calibré · %1$s (%2$s%%)</string>
+    <string name="body_comp_range_caption">Plage sur %1$d méthodes : %2$s%% – %3$s%%</string>
+    <string name="body_comp_bia_samples">%1$s (%2$d)</string>
+    <string name="profile_extended_tape_section">Ruban étendu (Covert Bailey · optionnel)</string>
+    <string name="profile_extended_tape_hint">Poignet et avant-bras débloquent Covert Bailey et le Consensus à 3 formules.</string>
+    <string name="profile_wrist">Poignet</string>
+    <string name="profile_forearm">Avant-bras</string>
+    <string name="profile_caliper_section">Pince à plis cutanés (mm · optionnel)</string>
+    <string name="profile_caliper_how_to">Comment pincer</string>
+    <string name="profile_caliper_hint">Saisissez les 3 sites de base (Jackson–Pollock 3) ou passez à 7 sites.</string>
+    <string name="profile_caliper_show_7">Ajouter 4 sites (précision 7 sites)</string>
+    <string name="profile_caliper_hide_7">Masquer les 4 sites</string>
+    <string name="skinfold_chest">Poitrine</string>
+    <string name="skinfold_abdomen">Abdomen</string>
+    <string name="skinfold_thigh">Cuisse</string>
+    <string name="skinfold_triceps">Triceps</string>
+    <string name="skinfold_suprailiac">Supra-iliaque</string>
+    <string name="skinfold_midaxillary">Médio-axillaire</string>
+    <string name="skinfold_subscapular">Sous-scapulaire</string>
+    <string name="profile_calibration_section">Calibration par scan de référence (optionnel)</string>
+    <string name="profile_calibration_hint">Saisissez un résultat DEXA, InBody ou BodPod pour appliquer un décalage personnel aux futures estimations.</string>
+    <string name="profile_calibration_value">Masse grasse de référence</string>
+    <string name="profile_calibration_clear">Effacer</string>
+    <string name="profile_calibration_preview">Décalage personnel : %1$s%%</string>
     <string name="body_comp_lean_mass">Masse maigre</string>
     <string name="body_comp_fat_mass">Masse grasse (kg)</string>
     <string name="body_comp_ffmi">FFMI</string>
@@ -521,13 +556,17 @@
     <string name="measure_hip_steps">1. Tenez-vous droit, pieds joints.\n2. Placez le ruban horizontalement à l\'endroit le plus large des fessiers.\n3. Vérifiez dans un miroir qu\'il reste bien horizontal.</string>
     <string name="measure_hip_mistakes">• Ne mesurez pas par-dessus des vêtements épais.\n• Évitez l\'os du bassin si le point le plus large est plus bas.</string>
     <string name="measure_hip_why">Sert au rapport Taille/Hanches (WHR) et est requis par la formule U.S. Navy pour les femmes.</string>
+    <string name="measure_tab_caliper">Pince à plis</string>
+    <string name="measure_caliper_steps">1. Pincez un pli de peau et de graisse (sans muscle) entre le pouce et l\'index.\n2. Placez les mâchoires de la pince 1 cm sous vos doigts, perpendiculairement au pli, et lisez après 2 secondes.\n3. Prenez 2 à 3 mesures par site du côté droit et saisissez la moyenne en mm.</string>
+    <string name="measure_caliper_mistakes">• Ne mesurez pas juste après un effort intense ou sur peau humide.\n• Ne relâchez pas les doigts pendant la lecture.</string>
+    <string name="measure_caliper_why" formatted="false">Les équations Jackson–Pollock à 3 et 7 sites mesurent directement la graisse sous-cutanée (±2–3% vs DEXA).</string>
     <string name="measure_tab_rhr">FC repos</string>
     <string name="measure_rhr_steps">1. Mesurez au réveil, encore allongé et calme.\n2. Portez votre bracelet la nuit ou comptez le pouls 30 secondes × 2.\n3. Notez-la dans Santé → Mesures → Resting Heart Rate.</string>
     <string name="measure_rhr_mistakes">• Ne mesurez pas après le café, le stress ou la marche.\n• Un pic isolé après une mauvaise nuit est normal : suivez la moyenne sur 7 jours.</string>
     <string name="measure_rhr_why">La FC au repos permet d\'estimer votre VO₂ max, vos zones Karvonen et votre récupération.</string>
     <string name="help_bf_what" formatted="false">Le pourcentage de votre poids total constitué de masse grasse, distinct du muscle, des os, des organes et de l\'eau.</string>
     <string name="help_bf_read" formatted="false">Hommes : Athlétique 6–13%, Fitness 14–17%, Acceptable 18–24%, Élevé ≥25%.\nFemmes : Athlétique 14–20%, Fitness 21–24%, Acceptable 25–31%, Élevé ≥32%.</string>
-    <string name="help_bf_tip">Estimé par U.S. Navy (ou RFM avec taille et stature). Bien plus juste que l\'IMC pour les personnes musclées.</string>
+    <string name="help_bf_tip">Donne la priorité aux plis Jackson–Pollock 7/3, à la moyenne BIA 7j (Health Connect), au consensus ruban (U.S. Navy, Covert Bailey, YMCA) et à la calibration DEXA.</string>
     <string name="help_lean_what">La masse maigre regroupe tout sauf la graisse (muscles, os, organes, eau). La masse grasse est le poids de graisse en kg.</string>
     <string name="help_lean_read">En musculation ou perte de poids, l\'objectif est de préserver ou d\'augmenter la masse maigre tout en réduisant la graisse.</string>
     <string name="help_lean_tip" formatted="false">Calculé automatiquement (Poids × (1 − % Graisse)) dès que le % de masse grasse est disponible.</string>

@@ -365,6 +365,41 @@
     <string name="body_comp_body_fat">Grasa corporal</string>
     <string name="body_comp_method_navy">U.S. Navy</string>
     <string name="body_comp_method_rfm">RFM</string>
+    <string name="body_comp_method_jp7">Jackson–Pollock 7</string>
+    <string name="body_comp_method_jp3">Jackson–Pollock 3</string>
+    <string name="body_comp_method_bia">BIA (media 7d)</string>
+    <string name="body_comp_method_consensus">Consenso cinta</string>
+    <string name="body_comp_method_covert">Covert Bailey</string>
+    <string name="body_comp_method_ymca">YMCA</string>
+    <string name="body_comp_method_reference">Prueba de referencia</string>
+    <string name="body_comp_method_auto">Automático (mejor disponible)</string>
+    <string name="body_comp_method_auto_short">Auto</string>
+    <string name="body_comp_methods_precision">Métodos y precisión</string>
+    <string name="body_comp_add_precision_btn">Añadir pliegues, cinta ampliada o DEXA</string>
+    <string name="body_comp_calibrated_badge">Calibrado · %1$s (%2$s%%)</string>
+    <string name="body_comp_range_caption">Rango entre %1$d métodos: %2$s%% – %3$s%%</string>
+    <string name="body_comp_bia_samples">%1$s (%2$d)</string>
+    <string name="profile_extended_tape_section">Cinta ampliada (Covert Bailey · opcional)</string>
+    <string name="profile_extended_tape_hint">Muñeca y antebrazo desbloquean Covert Bailey y el Consenso de 3 fórmulas.</string>
+    <string name="profile_wrist">Muñeca</string>
+    <string name="profile_forearm">Antebrazo</string>
+    <string name="profile_caliper_section">Plicómetro (pliegues en mm · opcional)</string>
+    <string name="profile_caliper_how_to">Cómo medir</string>
+    <string name="profile_caliper_hint">Introduce los 3 pliegues base (Jackson–Pollock 3) o amplía a 7 puntos.</string>
+    <string name="profile_caliper_show_7">Añadir 4 pliegues extra (precisión 7 puntos)</string>
+    <string name="profile_caliper_hide_7">Ocultar los 4 pliegues extra</string>
+    <string name="skinfold_chest">Pecho</string>
+    <string name="skinfold_abdomen">Abdomen</string>
+    <string name="skinfold_thigh">Muslo</string>
+    <string name="skinfold_triceps">Tríceps</string>
+    <string name="skinfold_suprailiac">Suprailiaco</string>
+    <string name="skinfold_midaxillary">Axilar medio</string>
+    <string name="skinfold_subscapular">Subescapular</string>
+    <string name="profile_calibration_section">Calibración con prueba de referencia (opcional)</string>
+    <string name="profile_calibration_hint">Introduce un resultado DEXA, InBody o BodPod para aplicar tu ajuste personal a futuras estimaciones.</string>
+    <string name="profile_calibration_value">Grasa de referencia</string>
+    <string name="profile_calibration_clear">Borrar</string>
+    <string name="profile_calibration_preview">Ajuste personal: %1$s%%</string>
     <string name="body_comp_lean_mass">Masa magra</string>
     <string name="body_comp_fat_mass">Masa grasa</string>
     <string name="body_comp_ffmi">FFMI</string>
@@ -521,13 +556,17 @@
     <string name="measure_hip_steps">1. Ponte recto con los pies juntos.\n2. Pasa la cinta horizontalmente por la parte más ancha de los glúteos.\n3. Comprueba en un espejo que quede totalmente nivelada.</string>
     <string name="measure_hip_mistakes">• No midas sobre ropa gruesa.\n• No la coloques en el hueso de la cadera si el punto más ancho queda más abajo.</string>
     <string name="measure_hip_why" formatted="false">Sirve para el ratio Cintura/Cadera (WHR) y es necesaria para el % de grasa U.S. Navy en mujeres.</string>
+    <string name="measure_tab_caliper">Plicómetro</string>
+    <string name="measure_caliper_steps">1. Pellizca un pliegue de piel y grasa (sin músculo) entre el pulgar y el índice.\n2. Coloca las pinzas del plicómetro 1 cm por debajo de los dedos, perpendiculares al pliegue, y lee tras 2 segundos.\n3. Toma 2–3 lecturas por punto en el lado derecho e introduce la media en mm.</string>
+    <string name="measure_caliper_mistakes">• No midas justo después de entrenar intenso ni con la piel húmeda.\n• No sueltes los dedos mientras lees la escala del plicómetro.</string>
+    <string name="measure_caliper_why" formatted="false">Las ecuaciones de Jackson–Pollock de 3 y 7 pliegues miden la grasa subcutánea directamente (±2–3% frente a DEXA).</string>
     <string name="measure_tab_rhr">FC reposo</string>
     <string name="measure_rhr_steps">1. Mídela nada más despertar, aún tumbado y tranquilo en la cama.\n2. Lleva tu pulsera/reloj de noche, o cuenta pulsaciones en muñeca/cuello durante 30 segundos × 2.\n3. Regístrala en Salud → Registros → Resting Heart Rate.</string>
     <string name="measure_rhr_mistakes">• No midas tras tomar café, estrés o caminar.\n• Un día puntual alto tras dormir mal es normal; fíjate en la media de 7 días.</string>
     <string name="measure_rhr_why">La FC en reposo permite estimar tu VO₂ max, personalizar tus zonas Karvonen y seguir tu recuperación.</string>
     <string name="help_bf_what" formatted="false">El porcentaje de tu peso total que es tejido graso, separándolo de músculo, hueso, órganos y agua.</string>
     <string name="help_bf_read" formatted="false">Hombres: Atlético 6–13%, Fitness 14–17%, Aceptable 18–24%, Alto ≥25%.\nMujeres: Atlético 14–20%, Fitness 21–24%, Aceptable 25–31%, Alto ≥32%.</string>
-    <string name="help_bf_tip">Estimado con la fórmula U.S. Navy (o RFM si solo pones cintura y altura). Mucho más preciso que el IMC si tienes buena masa muscular.</string>
+    <string name="help_bf_tip">Prioriza plicómetro Jackson–Pollock 7/3, media de 7 días BIA (Health Connect), consenso de cinta (U.S. Navy, Covert Bailey, YMCA) y calibración personal con DEXA.</string>
     <string name="help_lean_what">La masa magra es todo lo que no es grasa (músculo, hueso, órganos, agua). La masa grasa es el peso total de grasa en kg.</string>
     <string name="help_lean_read">Al entrenar fuerza o perder peso, el objetivo es mantener o aumentar la masa magra mientras baja la grasa.</string>
     <string name="help_lean_tip" formatted="false">Se calcula automáticamente como Peso × (1 − % Grasa) en cuanto hay datos de grasa corporal.</string>

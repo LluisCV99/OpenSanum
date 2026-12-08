@@ -216,6 +216,19 @@ internal class OpenSanumDatabase(private val context: Context) :
                 waist_cm REAL,
                 neck_cm REAL,
                 hip_cm REAL,
+                wrist_cm REAL,
+                forearm_cm REAL,
+                skinfold_chest_mm REAL,
+                skinfold_abdomen_mm REAL,
+                skinfold_thigh_mm REAL,
+                skinfold_triceps_mm REAL,
+                skinfold_suprailiac_mm REAL,
+                skinfold_midaxillary_mm REAL,
+                skinfold_subscapular_mm REAL,
+                ref_body_fat_pct REAL,
+                ref_body_fat_source TEXT NOT NULL DEFAULT '',
+                ref_baseline_est_pct REAL,
+                preferred_bf_method TEXT NOT NULL DEFAULT 'AUTO',
                 blood_type TEXT NOT NULL DEFAULT '',
                 allergies_summary TEXT NOT NULL DEFAULT '',
                 conditions_summary TEXT NOT NULL DEFAULT '',
@@ -332,6 +345,21 @@ internal class OpenSanumDatabase(private val context: Context) :
             addColumnIfMissing(db, "health_profile", "waist_cm", "REAL")
             addColumnIfMissing(db, "health_profile", "neck_cm", "REAL")
             addColumnIfMissing(db, "health_profile", "hip_cm", "REAL")
+        }
+        if (oldVersion < 5) {
+            addColumnIfMissing(db, "health_profile", "wrist_cm", "REAL")
+            addColumnIfMissing(db, "health_profile", "forearm_cm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_chest_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_abdomen_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_thigh_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_triceps_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_suprailiac_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_midaxillary_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "skinfold_subscapular_mm", "REAL")
+            addColumnIfMissing(db, "health_profile", "ref_body_fat_pct", "REAL")
+            addColumnIfMissing(db, "health_profile", "ref_body_fat_source", "TEXT NOT NULL DEFAULT ''")
+            addColumnIfMissing(db, "health_profile", "ref_baseline_est_pct", "REAL")
+            addColumnIfMissing(db, "health_profile", "preferred_bf_method", "TEXT NOT NULL DEFAULT 'AUTO'")
         }
     }
 
@@ -506,6 +534,6 @@ internal class OpenSanumDatabase(private val context: Context) :
 
     companion object {
         const val DB_NAME = "opensanum.db"
-        const val DB_VERSION = 4
+        const val DB_VERSION = 5
     }
 }

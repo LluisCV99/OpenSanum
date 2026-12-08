@@ -365,6 +365,41 @@
     <string name="body_comp_body_fat">Körperfett</string>
     <string name="body_comp_method_navy">U.S. Navy</string>
     <string name="body_comp_method_rfm">RFM</string>
+    <string name="body_comp_method_jp7">Jackson–Pollock 7</string>
+    <string name="body_comp_method_jp3">Jackson–Pollock 3</string>
+    <string name="body_comp_method_bia">BIA (7T-Ø)</string>
+    <string name="body_comp_method_consensus">Maßband-Konsens</string>
+    <string name="body_comp_method_covert">Covert Bailey</string>
+    <string name="body_comp_method_ymca">YMCA</string>
+    <string name="body_comp_method_reference">Referenzscan</string>
+    <string name="body_comp_method_auto">Auto (beste verfügbare)</string>
+    <string name="body_comp_method_auto_short">Auto</string>
+    <string name="body_comp_methods_precision">Methoden &amp; Präzision</string>
+    <string name="body_comp_add_precision_btn">Kaliper, erweitertes Maßband oder DEXA</string>
+    <string name="body_comp_calibrated_badge">Kalibriert · %1$s (%2$s%%)</string>
+    <string name="body_comp_range_caption">Spanne über %1$d Methoden: %2$s%% – %3$s%%</string>
+    <string name="body_comp_bia_samples">%1$s (%2$d)</string>
+    <string name="profile_extended_tape_section">Erweitertes Maßband (Covert Bailey · optional)</string>
+    <string name="profile_extended_tape_hint">Handgelenk und Unterarm schalten Covert Bailey und den 3-Formel-Konsens frei.</string>
+    <string name="profile_wrist">Handgelenk</string>
+    <string name="profile_forearm">Unterarm</string>
+    <string name="profile_caliper_section">Hautfalten-Kaliper (mm · optional)</string>
+    <string name="profile_caliper_how_to">Messtechnik</string>
+    <string name="profile_caliper_hint">3 Basispunkte für Jackson–Pollock 3 eingeben oder auf 7 Punkte erweitern.</string>
+    <string name="profile_caliper_show_7">4 weitere Punkte (7-Punkt-Präzision)</string>
+    <string name="profile_caliper_hide_7">4 weitere Punkte ausblenden</string>
+    <string name="skinfold_chest">Brust</string>
+    <string name="skinfold_abdomen">Bauch</string>
+    <string name="skinfold_thigh">Oberschenkel</string>
+    <string name="skinfold_triceps">Trizeps</string>
+    <string name="skinfold_suprailiac">Hüfte (Suprailiakal)</string>
+    <string name="skinfold_midaxillary">Mittlere Axillarlinie</string>
+    <string name="skinfold_subscapular">Schulterblatt</string>
+    <string name="profile_calibration_section">Referenzscan-Kalibrierung (optional)</string>
+    <string name="profile_calibration_hint">DEXA-, InBody- oder BodPod-Wert eingeben, um künftige Schätzungen persönlich zu kalibrieren.</string>
+    <string name="profile_calibration_value">Referenz-Körperfett</string>
+    <string name="profile_calibration_clear">Löschen</string>
+    <string name="profile_calibration_preview">Persönlicher Offset: %1$s%%</string>
     <string name="body_comp_lean_mass">Magermasse</string>
     <string name="body_comp_fat_mass">Fettmasse</string>
     <string name="body_comp_ffmi">FFMI</string>
@@ -521,13 +556,17 @@
     <string name="measure_hip_steps">1. Aufrecht stehen, Füße zusammen.\n2. Maßband waagerecht an der breitesten Stelle des Gesäßes anlegen.\n3. Im Spiegel prüfen, dass das Band rundum gerade verläuft.</string>
     <string name="measure_hip_mistakes">• Nicht über dicker Kleidung messen.\n• Nicht am Beckenknochen messen, wenn die breiteste Stelle tiefer liegt.</string>
     <string name="measure_hip_why">Wird für das Taille-Hüft-Verhältnis (WHR) und die U.S.-Navy-Formel für Frauen benötigt.</string>
+    <string name="measure_tab_caliper">Kaliper</string>
+    <string name="measure_caliper_steps">1. Eine Haut- und Fettfalte (ohne Muskel) zwischen Daumen und Zeigefinger greifen.\n2. Kaliper 1 cm unterhalb der Finger senkrecht ansetzen und nach 2 Sekunden ablesen.\n3. Pro Punkt rechts 2–3 Messungen machen und den Durchschnitt in mm eintragen.</string>
+    <string name="measure_caliper_mistakes">• Nicht direkt nach intensivem Training oder auf feuchter Haut messen.\n• Finger beim Ablesen nicht lösen.</string>
+    <string name="measure_caliper_why" formatted="false">Jackson–Pollock 3- und 7-Punkt-Gleichungen messen subkutanes Fett direkt (±2–3% vs. DEXA).</string>
     <string name="measure_tab_rhr">Ruhe-HF</string>
     <string name="measure_rhr_steps">1. Direkt nach dem Aufwachen noch ruhig im Bett messen.\n2. Wearable nachts tragen oder Puls am Handgelenk/Hals 30 Sekunden × 2 zählen.\n3. Unter Gesundheit → Einträge → Resting Heart Rate speichern.</string>
     <string name="measure_rhr_mistakes">• Nicht nach Kaffee, Stress oder Bewegung messen.\n• Einzelne Ausreißer nach wenig Schlaf sind normal – auf den 7-Tage-Schnitt achten.</string>
     <string name="measure_rhr_why">Die Ruhe-HF ist die Grundlage für geschätzte VO₂ max, Karvonen-Zonen und Erholung.</string>
     <string name="help_bf_what" formatted="false">Der Anteil Ihres Körpergewichts, der aus Fettgewebe besteht – getrennt von Muskeln, Knochen, Organen und Wasser.</string>
     <string name="help_bf_read" formatted="false">Männer: Athletisch 6–13%, Fitness 14–17%, Akzeptabel 18–24%, Hoch ≥25%.\nFrauen: Athletisch 14–20%, Fitness 21–24%, Akzeptabel 25–31%, Hoch ≥32%.</string>
-    <string name="help_bf_tip">Geschätzt mit der U.S.-Navy-Formel (oder RFM bei nur Taille + Größe). Deutlich genauer als der BMI bei viel Muskelmasse.</string>
+    <string name="help_bf_tip">Bevorzugt Jackson–Pollock 7/3 Kaliper, 7-Tage-BIA-Durchschnitt (Health Connect), Maßband-Konsens (U.S. Navy, Covert Bailey, YMCA) und DEXA-Kalibrierung.</string>
     <string name="help_lean_what">Magermasse ist alles außer Fett (Muskeln, Knochen, Organe, Wasser). Fettmasse ist das reine Fettgewicht in kg.</string>
     <string name="help_lean_read">Beim Krafttraining oder Abnehmen sollte die Magermasse stabil bleiben oder steigen, während die Fettmasse sinkt.</string>
     <string name="help_lean_tip" formatted="false">Wird automatisch aus Gewicht × (1 − Körperfett %) berechnet.</string>

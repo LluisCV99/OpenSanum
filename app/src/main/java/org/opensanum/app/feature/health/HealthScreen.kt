@@ -3,6 +3,7 @@ package org.opensanum.app.feature.health
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -52,6 +53,8 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -135,6 +138,8 @@ import org.opensanum.domain.common.AnatomicalNodeId
 import org.opensanum.domain.common.MedicationId
 import org.opensanum.domain.common.MemoryId
 import org.opensanum.domain.health.BiologicalSex
+import org.opensanum.domain.health.BodyCompositionCalculator
+import org.opensanum.domain.health.BodyFatMethodPreference
 import org.opensanum.domain.health.BodyRegion
 import org.opensanum.domain.health.BodySymptomEntry
 import org.opensanum.domain.health.HealthObservation
@@ -172,6 +177,7 @@ internal fun HealthScreen(
     var selectedChartLabel by remember { mutableStateOf<String?>(null) }
     var showAddSheet by remember { mutableStateOf(false) }
     var showEditProfileSheet by remember { mutableStateOf(false) }
+    var openPrecisionOnProfileEdit by remember { mutableStateOf(false) }
     var helpHubInitialTab by remember { mutableStateOf<Int?>(null) }
     var helpHubStep by remember { mutableStateOf(MeasurementStep.WAIST) }
     var activeHelpTopic by remember { mutableStateOf<HealthMetricTopic?>(null) }
@@ -648,6 +654,37 @@ internal fun HealthScreen(
         var editWaist by remember(profile) { mutableStateOf(profile.waistCm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
         var editNeck by remember(profile) { mutableStateOf(profile.neckCm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
         var editHip by remember(profile) { mutableStateOf(profile.hipCm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editWrist by remember(profile) { mutableStateOf(profile.wristCm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editForearm by remember(profile) { mutableStateOf(profile.forearmCm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editSfChest by remember(profile) { mutableStateOf(profile.skinfoldChestMm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editSfAbdomen by remember(profile) { mutableStateOf(profile.skinfoldAbdomenMm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editSfThigh by remember(profile) { mutableStateOf(profile.skinfoldThighMm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editSfTriceps by remember(profile) { mutableStateOf(profile.skinfoldTricepsMm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editSfSuprailiac by remember(profile) { mutableStateOf(profile.skinfoldSuprailiacMm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editSfMidaxillary by remember(profile) { mutableStateOf(profile.skinfoldMidaxillaryMm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editSfSubscapular by remember(profile) { mutableStateOf(profile.skinfoldSubscapularMm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editRefBf by remember(profile) { mutableStateOf(profile.referenceBodyFatPercent?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editRefSource by remember(profile) { mutableStateOf(profile.referenceBodyFatSource.ifBlank { "DEXA" }) }
+        var editRefBaseline by remember(profile) { mutableStateOf(profile.referenceBaselineEstimatePercent) }
+        var showExtendedTape by remember(profile, openPrecisionOnProfileEdit) {
+            mutableStateOf(openPrecisionOnProfileEdit || profile.wristCm != null || profile.forearmCm != null)
+        }
+        var showCalipers by remember(profile, openPrecisionOnProfileEdit) {
+            mutableStateOf(
+                openPrecisionOnProfileEdit ||
+                    profile.skinfoldChestMm != null ||
+                    profile.skinfoldAbdomenMm != null ||
+                    profile.skinfoldThighMm != null ||
+                    profile.skinfoldTricepsMm != null ||
+                    profile.skinfoldSuprailiacMm != null,
+            )
+        }
+        var showAll7Sites by remember(profile) {
+            mutableStateOf(profile.skinfoldMidaxillaryMm != null || profile.skinfoldSubscapularMm != null)
+        }
+        var showCalibration by remember(profile, openPrecisionOnProfileEdit) {
+            mutableStateOf(openPrecisionOnProfileEdit || profile.referenceBodyFatPercent != null)
+        }
         var editBlood by remember(profile) { mutableStateOf(profile.bloodType) }
         var editAllergies by remember(profile) { mutableStateOf(profile.allergiesSummary) }
         var editConditions by remember(profile) { mutableStateOf(profile.conditionsSummary) }
@@ -655,7 +692,10 @@ internal fun HealthScreen(
         var editFamily by remember(profile) { mutableStateOf(profile.familyHistory) }
 
         ModalBottomSheet(
-            onDismissRequest = { showEditProfileSheet = false },
+            onDismissRequest = {
+                showEditProfileSheet = false
+                openPrecisionOnProfileEdit = false
+            },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.surface,
         ) {
@@ -777,16 +817,366 @@ internal fun HealthScreen(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(0.5f),
                 )
-                val draftProfile = UserHealthProfile(
+                val parseDouble: (String, ClosedFloatingPointRange<Double>) -> Double? = { raw, range ->
+                    raw.replace(',', '.').toDoubleOrNull()?.takeIf { it in range }
+                }
+                val parsedWrist = parseDouble(editWrist, 10.0..30.0)
+                val parsedForearm = parseDouble(editForearm, 15.0..55.0)
+                val parsedSfChest = parseDouble(editSfChest, 2.0..100.0)
+                val parsedSfAbdomen = parseDouble(editSfAbdomen, 2.0..100.0)
+                val parsedSfThigh = parseDouble(editSfThigh, 2.0..100.0)
+                val parsedSfTriceps = parseDouble(editSfTriceps, 2.0..100.0)
+                val parsedSfSuprailiac = parseDouble(editSfSuprailiac, 2.0..100.0)
+                val parsedSfMidaxillary = parseDouble(editSfMidaxillary, 2.0..100.0)
+                val parsedSfSubscapular = parseDouble(editSfSubscapular, 2.0..100.0)
+                val parsedRefBf = parseDouble(editRefBf, 2.0..70.0)
+
+                val uncalibratedDraft = UserHealthProfile(
                     sex = editSex,
                     ageYears = editAge.toIntOrNull()?.takeIf { it in 1..120 },
-                    heightCm = editHeight.replace(',', '.').toDoubleOrNull()?.takeIf { it in 40.0..260.0 },
-                    weightKg = editWeight.replace(',', '.').toDoubleOrNull()?.takeIf { it in 10.0..400.0 },
-                    waistCm = editWaist.replace(',', '.').toDoubleOrNull()?.takeIf { it in 40.0..220.0 },
-                    neckCm = editNeck.replace(',', '.').toDoubleOrNull()?.takeIf { it in 20.0..80.0 },
-                    hipCm = editHip.replace(',', '.').toDoubleOrNull()?.takeIf { it in 50.0..220.0 },
+                    heightCm = parseDouble(editHeight, 40.0..260.0),
+                    weightKg = parseDouble(editWeight, 10.0..400.0),
+                    waistCm = parseDouble(editWaist, 40.0..220.0),
+                    neckCm = parseDouble(editNeck, 20.0..80.0),
+                    hipCm = parseDouble(editHip, 50.0..220.0),
+                    wristCm = parsedWrist,
+                    forearmCm = parsedForearm,
+                    skinfoldChestMm = parsedSfChest,
+                    skinfoldAbdomenMm = parsedSfAbdomen,
+                    skinfoldThighMm = parsedSfThigh,
+                    skinfoldTricepsMm = parsedSfTriceps,
+                    skinfoldSuprailiacMm = parsedSfSuprailiac,
+                    skinfoldMidaxillaryMm = parsedSfMidaxillary,
+                    skinfoldSubscapularMm = parsedSfSubscapular,
+                    preferredBodyFatMethod = profile.preferredBodyFatMethod,
                 )
-                BodyCompositionLivePreview(draftProfile)
+                val liveUncalibratedSummary = remember(uncalibratedDraft, observations) {
+                    BodyCompositionCalculator.calculate(uncalibratedDraft, observations)
+                }
+
+                // 1. Extended tape (Covert Bailey)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showExtendedTape = !showExtendedTape }
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_extended_tape_section).uppercase(),
+                        style = MaterialTheme.typography.labelSmall.eyebrow(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Icon(
+                        imageVector = if (showExtendedTape) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                AnimatedVisibility(visible = showExtendedTape) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.profile_extended_tape_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedTextField(
+                                value = editWrist,
+                                onValueChange = { editWrist = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                label = { Text("${stringResource(R.string.profile_wrist)} (cm)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedTextField(
+                                value = editForearm,
+                                onValueChange = { editForearm = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                label = { Text("${stringResource(R.string.profile_forearm)} (cm)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+
+                // 2. Skinfold caliper (Jackson-Pollock 3 or 7 sites)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showCalipers = !showCalipers }
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_caliper_section).uppercase(),
+                        style = MaterialTheme.typography.labelSmall.eyebrow(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(
+                            onClick = {
+                                helpHubStep = MeasurementStep.CALIPER
+                                helpHubInitialTab = 0
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.profile_caliper_how_to),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                        Icon(
+                            imageVector = if (showCalipers) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                AnimatedVisibility(visible = showCalipers) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.profile_caliper_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (editSex == BiologicalSex.FEMALE) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedTextField(
+                                    value = editSfTriceps,
+                                    onValueChange = { editSfTriceps = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                    label = { Text("${stringResource(R.string.skinfold_triceps)} (mm)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OutlinedTextField(
+                                    value = editSfSuprailiac,
+                                    onValueChange = { editSfSuprailiac = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                    label = { Text("${stringResource(R.string.skinfold_suprailiac)} (mm)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            OutlinedTextField(
+                                value = editSfThigh,
+                                onValueChange = { editSfThigh = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                label = { Text("${stringResource(R.string.skinfold_thigh)} (mm)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth(0.5f),
+                            )
+                        } else {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedTextField(
+                                    value = editSfChest,
+                                    onValueChange = { editSfChest = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                    label = { Text("${stringResource(R.string.skinfold_chest)} (mm)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OutlinedTextField(
+                                    value = editSfAbdomen,
+                                    onValueChange = { editSfAbdomen = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                    label = { Text("${stringResource(R.string.skinfold_abdomen)} (mm)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            OutlinedTextField(
+                                value = editSfThigh,
+                                onValueChange = { editSfThigh = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                label = { Text("${stringResource(R.string.skinfold_thigh)} (mm)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth(0.5f),
+                            )
+                        }
+                        TextButton(
+                            onClick = { showAll7Sites = !showAll7Sites },
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (showAll7Sites) R.string.profile_caliper_hide_7 else R.string.profile_caliper_show_7,
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                        AnimatedVisibility(visible = showAll7Sites) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (editSex == BiologicalSex.FEMALE) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        OutlinedTextField(
+                                            value = editSfChest,
+                                            onValueChange = { editSfChest = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                            label = { Text("${stringResource(R.string.skinfold_chest)} (mm)") },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        OutlinedTextField(
+                                            value = editSfAbdomen,
+                                            onValueChange = { editSfAbdomen = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                            label = { Text("${stringResource(R.string.skinfold_abdomen)} (mm)") },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                } else {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        OutlinedTextField(
+                                            value = editSfTriceps,
+                                            onValueChange = { editSfTriceps = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                            label = { Text("${stringResource(R.string.skinfold_triceps)} (mm)") },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        OutlinedTextField(
+                                            value = editSfSuprailiac,
+                                            onValueChange = { editSfSuprailiac = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                            label = { Text("${stringResource(R.string.skinfold_suprailiac)} (mm)") },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            singleLine = true,
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    OutlinedTextField(
+                                        value = editSfMidaxillary,
+                                        onValueChange = { editSfMidaxillary = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                        label = { Text("${stringResource(R.string.skinfold_midaxillary)} (mm)") },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    OutlinedTextField(
+                                        value = editSfSubscapular,
+                                        onValueChange = { editSfSubscapular = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5) },
+                                        label = { Text("${stringResource(R.string.skinfold_subscapular)} (mm)") },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 3. Reference scan calibration (DEXA / InBody / BodPod)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showCalibration = !showCalibration }
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_calibration_section).uppercase(),
+                        style = MaterialTheme.typography.labelSmall.eyebrow(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Icon(
+                        imageVector = if (showCalibration) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                AnimatedVisibility(visible = showCalibration) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.profile_calibration_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("DEXA", "InBody", "BodPod").forEach { src ->
+                                OpenSanumChoiceChip(
+                                    label = src,
+                                    selected = editRefSource.equals(src, ignoreCase = true),
+                                    onClick = { editRefSource = src },
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            OutlinedTextField(
+                                value = editRefBf,
+                                onValueChange = {
+                                    editRefBf = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(5)
+                                    val newRef = parseDouble(editRefBf, 2.0..70.0)
+                                    editRefBaseline = if (newRef != null) liveUncalibratedSummary.bodyFatPercent else null
+                                },
+                                label = { Text("${stringResource(R.string.profile_calibration_value)} (%)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (editRefBf.isNotBlank()) {
+                                TextButton(
+                                    onClick = {
+                                        editRefBf = ""
+                                        editRefBaseline = null
+                                    },
+                                ) {
+                                    Text(stringResource(R.string.profile_calibration_clear))
+                                }
+                            }
+                        }
+                        val base = editRefBaseline ?: liveUncalibratedSummary.bodyFatPercent
+                        if (parsedRefBf != null && base != null) {
+                            val offset = (parsedRefBf - base).coerceIn(-10.0, 10.0)
+                            val sign = if (offset >= 0.0) "+" else ""
+                            Text(
+                                text = stringResource(
+                                    R.string.profile_calibration_preview,
+                                    "$sign${String.format(Locale.US, "%.1f", offset)}",
+                                ),
+                                style = MaterialTheme.typography.labelSmall.mono(),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+
+                val draftProfile = uncalibratedDraft.copy(
+                    referenceBodyFatPercent = parsedRefBf,
+                    referenceBodyFatSource = if (parsedRefBf != null) editRefSource.trim().ifBlank { "DEXA" } else "",
+                    referenceBaselineEstimatePercent = if (parsedRefBf != null) (editRefBaseline ?: liveUncalibratedSummary.bodyFatPercent) else null,
+                )
+                BodyCompositionLivePreview(draftProfile, observations)
                 OutlinedTextField(
                     value = editAllergies,
                     onValueChange = { editAllergies = it.take(400) },
@@ -838,6 +1228,19 @@ internal fun HealthScreen(
                                     waistCm = editWaist.replace(',', '.').toDoubleOrNull()?.takeIf { it in 40.0..220.0 },
                                     neckCm = editNeck.replace(',', '.').toDoubleOrNull()?.takeIf { it in 20.0..80.0 },
                                     hipCm = editHip.replace(',', '.').toDoubleOrNull()?.takeIf { it in 50.0..220.0 },
+                                    wristCm = parsedWrist,
+                                    forearmCm = parsedForearm,
+                                    skinfoldChestMm = parsedSfChest,
+                                    skinfoldAbdomenMm = parsedSfAbdomen,
+                                    skinfoldThighMm = parsedSfThigh,
+                                    skinfoldTricepsMm = parsedSfTriceps,
+                                    skinfoldSuprailiacMm = parsedSfSuprailiac,
+                                    skinfoldMidaxillaryMm = parsedSfMidaxillary,
+                                    skinfoldSubscapularMm = parsedSfSubscapular,
+                                    referenceBodyFatPercent = parsedRefBf,
+                                    referenceBodyFatSource = if (parsedRefBf != null) editRefSource.trim().ifBlank { "DEXA" } else "",
+                                    referenceBaselineEstimatePercent = if (parsedRefBf != null) (editRefBaseline ?: liveUncalibratedSummary.bodyFatPercent) else null,
+                                    preferredBodyFatMethod = profile.preferredBodyFatMethod,
                                     bloodType = editBlood.trim(),
                                     allergiesSummary = editAllergies.trim(),
                                     conditionsSummary = editConditions.trim(),
@@ -847,6 +1250,7 @@ internal fun HealthScreen(
                                 ),
                             )
                             showEditProfileSheet = false
+                            openPrecisionOnProfileEdit = false
                             reload()
                             snackbarHostState.showSnackbar(savedMsg)
                         }
@@ -1273,7 +1677,27 @@ internal fun HealthScreen(
                         item {
                             BodyCompositionCard(
                                 profile = profile,
-                                onEditMeasures = { showEditProfileSheet = true },
+                                observations = observations,
+                                onEditMeasures = {
+                                    openPrecisionOnProfileEdit = false
+                                    showEditProfileSheet = true
+                                },
+                                onOpenPrecisionMeasures = {
+                                    openPrecisionOnProfileEdit = true
+                                    showEditProfileSheet = true
+                                },
+                                onSelectPreferredMethod = { pref ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    scope.launch {
+                                        container.healthRepo.upsertHealthProfile(
+                                            profile.copy(
+                                                preferredBodyFatMethod = pref,
+                                                updatedAt = System.currentTimeMillis(),
+                                            ),
+                                        )
+                                        reload()
+                                    }
+                                },
                                 onLogSnapshot = { bf ->
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     scope.launch {

@@ -12,6 +12,7 @@ import org.opensanum.domain.conversation.MessageRole
 import org.opensanum.domain.documents.EvidenceSpan
 import org.opensanum.domain.health.BiologicalSex
 import org.opensanum.domain.health.BmrMethod
+import org.opensanum.domain.health.BodyCompositionSummary
 import org.opensanum.domain.health.BodyFatMethod
 import org.opensanum.domain.health.BodySymptomEntry
 import org.opensanum.domain.health.CardiovascularSummary
@@ -57,6 +58,7 @@ object ContextAssembler {
         activeEpisodes: List<ClinicalEpisode> = emptyList(),
         availableMetricsCatalog: List<String> = emptyList(),
         cardiovascularSummary: CardiovascularSummary? = null,
+        bodyCompositionSummary: BodyCompositionSummary? = null,
     ): AssembledContext {
         val sb = StringBuilder()
 
@@ -85,15 +87,27 @@ object ContextAssembler {
                 profile.waistCm?.let { add("Waist: ${String.format(Locale.US, "%.1f", it)} cm") }
                 profile.neckCm?.let { add("Neck: ${String.format(Locale.US, "%.1f", it)} cm") }
                 profile.hipCm?.let { add("Hip: ${String.format(Locale.US, "%.1f", it)} cm") }
-                val comp = profile.bodyComposition
+                val comp = bodyCompositionSummary ?: profile.bodyComposition
                 comp.bodyFatPercent?.let { bf ->
                     val methodLabel = when (comp.bodyFatMethod) {
+                        BodyFatMethod.REFERENCE_SCAN -> profile.referenceBodyFatSource.ifBlank { "Reference scan" }
+                        BodyFatMethod.JACKSON_POLLOCK_7 -> "Jackson-Pollock 7-site"
+                        BodyFatMethod.JACKSON_POLLOCK_3 -> "Jackson-Pollock 3-site"
+                        BodyFatMethod.BIA_HEALTH_CONNECT -> "BIA 7d avg"
+                        BodyFatMethod.TAPE_CONSENSUS -> "Tape consensus"
                         BodyFatMethod.US_NAVY -> "U.S. Navy"
+                        BodyFatMethod.COVERT_BAILEY -> "Covert Bailey"
+                        BodyFatMethod.YMCA -> "YMCA"
                         BodyFatMethod.RFM -> "RFM"
                         null -> ""
                     }
                     val catLabel = comp.bodyFatCategory?.name?.lowercase(Locale.US)?.replace('_', ' ').orEmpty()
-                    val meta = listOf(methodLabel, catLabel).filter { it.isNotBlank() }.joinToString(", ")
+                    val calLabel = comp.calibrationOffsetPercent?.let { off ->
+                        val sign = if (off >= 0) "+" else ""
+                        val src = comp.calibrationSource ?: "Reference"
+                        "calibrated via $src ${sign}${String.format(Locale.US, "%.1f", off)}%"
+                    }.orEmpty()
+                    val meta = listOf(methodLabel, catLabel, calLabel).filter { it.isNotBlank() }.joinToString(", ")
                     val suffix = if (meta.isNotBlank()) " ($meta)" else ""
                     add("Body fat: ${String.format(Locale.US, "%.1f", bf)} %$suffix")
                 }

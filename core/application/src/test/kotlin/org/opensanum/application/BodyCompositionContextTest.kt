@@ -8,6 +8,7 @@ import org.opensanum.application.retrieval.ContextAssembler
 import org.opensanum.domain.common.AppLocale
 import org.opensanum.domain.common.ObservationId
 import org.opensanum.domain.health.BiologicalSex
+import org.opensanum.domain.health.BodyCompositionCalculator
 import org.opensanum.domain.health.HealthObservation
 import org.opensanum.domain.health.UserHealthProfile
 import org.opensanum.domain.health.VerificationStatus
@@ -91,5 +92,37 @@ class BodyCompositionContextTest {
             allObservations = obs,
         )
         assertTrue(en.selectedObservations.any { it.code == "body_fat" })
+    }
+
+    @Test
+    fun contextAssemblerIncludesCalibratedSkinfoldBodyComposition() {
+        val profile = UserHealthProfile(
+            sex = BiologicalSex.MALE,
+            ageYears = 30,
+            heightCm = 180.0,
+            weightKg = 84.0,
+            waistCm = 86.0,
+            neckCm = 40.0,
+            skinfoldChestMm = 11.0,
+            skinfoldAbdomenMm = 19.0,
+            skinfoldThighMm = 14.0,
+            referenceBodyFatPercent = 14.5,
+            referenceBodyFatSource = "DEXA",
+            referenceBaselineEstimatePercent = 16.0,
+        )
+        val summary = BodyCompositionCalculator.calculate(profile)
+        val assembled = ContextAssembler.assemble(
+            targetLocale = AppLocale.EN,
+            history = emptyList(),
+            evidenceSpans = emptyList(),
+            observations = emptyList(),
+            medications = emptyList(),
+            memoryItems = emptyList(),
+            profile = profile,
+            bodyCompositionSummary = summary,
+        )
+        val sys = assembled.systemInstruction
+        assertTrue(sys.contains("Jackson-Pollock 3-site"))
+        assertTrue(sys.contains("calibrated via DEXA -1.5%"))
     }
 }

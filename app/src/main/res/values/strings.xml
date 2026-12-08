@@ -365,6 +365,41 @@
     <string name="body_comp_body_fat">Body fat</string>
     <string name="body_comp_method_navy">U.S. Navy</string>
     <string name="body_comp_method_rfm">RFM</string>
+    <string name="body_comp_method_jp7">Jackson–Pollock 7</string>
+    <string name="body_comp_method_jp3">Jackson–Pollock 3</string>
+    <string name="body_comp_method_bia">BIA (7d avg)</string>
+    <string name="body_comp_method_consensus">Tape consensus</string>
+    <string name="body_comp_method_covert">Covert Bailey</string>
+    <string name="body_comp_method_ymca">YMCA</string>
+    <string name="body_comp_method_reference">Reference scan</string>
+    <string name="body_comp_method_auto">Auto (best available)</string>
+    <string name="body_comp_method_auto_short">Auto</string>
+    <string name="body_comp_methods_precision">Methods &amp; precision</string>
+    <string name="body_comp_add_precision_btn">Add calipers, extended tape or DEXA</string>
+    <string name="body_comp_calibrated_badge">Calibrated · %1$s (%2$s%%)</string>
+    <string name="body_comp_range_caption">Range across %1$d methods: %2$s%% – %3$s%%</string>
+    <string name="body_comp_bia_samples">%1$s (%2$d)</string>
+    <string name="profile_extended_tape_section">Extended tape (Covert Bailey · optional)</string>
+    <string name="profile_extended_tape_hint">Wrist and forearm unlock Covert Bailey and 3-formula Tape Consensus.</string>
+    <string name="profile_wrist">Wrist</string>
+    <string name="profile_forearm">Forearm</string>
+    <string name="profile_caliper_section">Skinfold calipers (mm · optional)</string>
+    <string name="profile_caliper_how_to">How to pinch</string>
+    <string name="profile_caliper_hint">Enter 3 core sites for Jackson–Pollock 3, or expand for all 7 sites.</string>
+    <string name="profile_caliper_show_7">Add 4 extra sites (7-site precision)</string>
+    <string name="profile_caliper_hide_7">Hide extra 4 sites</string>
+    <string name="skinfold_chest">Chest</string>
+    <string name="skinfold_abdomen">Abdomen</string>
+    <string name="skinfold_thigh">Thigh</string>
+    <string name="skinfold_triceps">Triceps</string>
+    <string name="skinfold_suprailiac">Suprailiac</string>
+    <string name="skinfold_midaxillary">Midaxillary</string>
+    <string name="skinfold_subscapular">Subscapular</string>
+    <string name="profile_calibration_section">Reference scan calibration (optional)</string>
+    <string name="profile_calibration_hint">Enter a DEXA, InBody, or BodPod result to apply a personal offset to future estimates.</string>
+    <string name="profile_calibration_value">Reference body fat</string>
+    <string name="profile_calibration_clear">Clear</string>
+    <string name="profile_calibration_preview">Personal offset: %1$s%%</string>
     <string name="body_comp_lean_mass">Lean mass</string>
     <string name="body_comp_fat_mass">Fat mass</string>
     <string name="body_comp_ffmi">FFMI</string>
@@ -521,13 +556,17 @@
     <string name="measure_hip_steps">1. Stand straight with your feet together.\n2. Wrap the tape horizontally around the widest part of your glutes/hips.\n3. Check in a mirror that the tape stays level all the way around.</string>
     <string name="measure_hip_mistakes">• Do not measure over thick clothing.\n• Avoid measuring at the pelvic bone if the widest point is lower.</string>
     <string name="measure_hip_why">Used for Waist-to-Hip Ratio (WHR) and required for the female U.S. Navy body fat equation.</string>
+    <string name="measure_tab_caliper">Calipers</string>
+    <string name="measure_caliper_steps">1. Pinch a vertical or diagonal fold of skin and fat (not muscle) between thumb and index finger.\n2. Place the caliper jaws 1 cm below your fingers, perpendicular to the fold, and read after 2 seconds.\n3. Take 2–3 readings per site on the right side and enter the average in mm.</string>
+    <string name="measure_caliper_mistakes">• Do not pinch right after intense exercise or with wet skin.\n• Do not release your fingers while reading the caliper dial.</string>
+    <string name="measure_caliper_why" formatted="false">Jackson–Pollock 3 and 7-site caliper equations measure subcutaneous fat directly (±2–3% vs DEXA).</string>
     <string name="measure_tab_rhr">Resting HR</string>
     <string name="measure_rhr_steps">1. Measure right after waking up while still lying calmly in bed.\n2. Wear your strap/watch overnight, or count your pulse at the wrist/neck for 30 seconds × 2.\n3. Log it in Health → Records → Resting Heart Rate.</string>
     <string name="measure_rhr_mistakes">• Do not measure after coffee, stress, or walking around.\n• Single high readings after poor sleep are normal—look at your 7-day trend.</string>
     <string name="measure_rhr_why">Resting Heart Rate powers your estimated VO₂ max, personalized Karvonen HR zones, and recovery tracking.</string>
     <string name="help_bf_what" formatted="false">The percentage of your total weight that is fat tissue rather than muscle, bone, organs, or water.</string>
     <string name="help_bf_read" formatted="false">Men: Athletic 6–13%, Fitness 14–17%, Acceptable 18–24%, High ≥25%.\nWomen: Athletic 14–20%, Fitness 21–24%, Acceptable 25–31%, High ≥32%.</string>
-    <string name="help_bf_tip">Estimated with the U.S. Navy circumference formula (or RFM if only waist and height are entered). Much more accurate than BMI for muscular bodies.</string>
+    <string name="help_bf_tip">Prioritizes Jackson–Pollock 7/3 calipers, 7-day Health Connect BIA average, multi-formula tape consensus (U.S. Navy, Covert Bailey, YMCA), and optional DEXA personal calibration.</string>
     <string name="help_lean_what">Lean mass is everything in your body except fat (muscle, bone, organs, water). Fat mass is total fat weight in kg.</string>
     <string name="help_lean_read">During strength training or fat loss, you want lean mass to stay stable or grow while fat mass drops.</string>
     <string name="help_lean_tip" formatted="false">Calculated automatically from Weight × (1 − Body Fat %) as soon as body fat is available.</string>

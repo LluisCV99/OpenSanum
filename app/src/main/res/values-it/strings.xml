@@ -365,6 +365,41 @@
     <string name="body_comp_body_fat">Grasso corporeo</string>
     <string name="body_comp_method_navy">U.S. Navy</string>
     <string name="body_comp_method_rfm">RFM</string>
+    <string name="body_comp_method_jp7">Jackson–Pollock 7</string>
+    <string name="body_comp_method_jp3">Jackson–Pollock 3</string>
+    <string name="body_comp_method_bia">BIA (media 7g)</string>
+    <string name="body_comp_method_consensus">Consenso metro</string>
+    <string name="body_comp_method_covert">Covert Bailey</string>
+    <string name="body_comp_method_ymca">YMCA</string>
+    <string name="body_comp_method_reference">Esame di riferimento</string>
+    <string name="body_comp_method_auto">Auto (migliore disponibile)</string>
+    <string name="body_comp_method_auto_short">Auto</string>
+    <string name="body_comp_methods_precision">Metodi e precisione</string>
+    <string name="body_comp_add_precision_btn">Aggiungi pliche, metro esteso o DEXA</string>
+    <string name="body_comp_calibrated_badge">Calibrato · %1$s (%2$s%%)</string>
+    <string name="body_comp_range_caption">Intervallo tra %1$d metodi: %2$s%% – %3$s%%</string>
+    <string name="body_comp_bia_samples">%1$s (%2$d)</string>
+    <string name="profile_extended_tape_section">Metro esteso (Covert Bailey · opzionale)</string>
+    <string name="profile_extended_tape_hint">Polso e avambraccio sbloccano Covert Bailey e il Consenso a 3 formule.</string>
+    <string name="profile_wrist">Polso</string>
+    <string name="profile_forearm">Avambraccio</string>
+    <string name="profile_caliper_section">Plicometro (pliche in mm · opzionale)</string>
+    <string name="profile_caliper_how_to">Come pizzicare</string>
+    <string name="profile_caliper_hint">Inserisci i 3 punti base (Jackson–Pollock 3) o espandi a 7 punti.</string>
+    <string name="profile_caliper_show_7">Aggiungi 4 punti extra (precisione 7 punti)</string>
+    <string name="profile_caliper_hide_7">Nascondi i 4 punti extra</string>
+    <string name="skinfold_chest">Petto</string>
+    <string name="skinfold_abdomen">Addome</string>
+    <string name="skinfold_thigh">Coscia</string>
+    <string name="skinfold_triceps">Tricipite</string>
+    <string name="skinfold_suprailiac">Sovrailiaca</string>
+    <string name="skinfold_midaxillary">Ascellare media</string>
+    <string name="skinfold_subscapular">Sottoscapolare</string>
+    <string name="profile_calibration_section">Calibrazione con esame (opzionale)</string>
+    <string name="profile_calibration_hint">Inserisci un risultato DEXA, InBody o BodPod per applicare uno scostamento personale alle stime future.</string>
+    <string name="profile_calibration_value">Grasso di riferimento</string>
+    <string name="profile_calibration_clear">Cancella</string>
+    <string name="profile_calibration_preview">Scostamento personale: %1$s%%</string>
     <string name="body_comp_lean_mass">Massa magra</string>
     <string name="body_comp_fat_mass">Massa grassa</string>
     <string name="body_comp_ffmi">FFMI</string>
@@ -521,13 +556,17 @@
     <string name="measure_hip_steps">1. Resta dritto con i piedi uniti.\n2. Avvolgi il metro orizzontalmente nel punto più ampio dei glutei.\n3. Controlla allo specchio che resti ben orizzontale.</string>
     <string name="measure_hip_mistakes">• Non misurare sopra abiti spessi.\n• Non posizionarlo sull\'osso del bacino se il punto più largo è più in basso.</string>
     <string name="measure_hip_why">Serve per il rapporto Vita/Fianchi (WHR) ed è necessaria per la formula U.S. Navy nelle donne.</string>
+    <string name="measure_tab_caliper">Plicometro</string>
+    <string name="measure_caliper_steps">1. Pizzica una plica di pelle e grasso (senza muscolo) tra pollice e indice.\n2. Posiziona il plicometro 1 cm sotto le dita, perpendicolare alla plica, e leggi dopo 2 secondi.\n3. Fai 2–3 letture per punto sul lato destro e inserisci la media in mm.</string>
+    <string name="measure_caliper_mistakes">• Non misurare subito dopo un allenamento intenso o su pelle umida.\n• Non lasciare la presa mentre leggi il valore.</string>
+    <string name="measure_caliper_why" formatted="false">Le equazioni Jackson–Pollock a 3 e 7 punti misurano direttamente il grasso sottocutaneo (±2–3% rispetto a DEXA).</string>
     <string name="measure_tab_rhr">FC riposo</string>
     <string name="measure_rhr_steps">1. Misurala appena sveglio, ancora sdraiato e calmo.\n2. Indossa il wearable di notte o conta i battiti al polso/collo per 30 secondi × 2.\n3. Salvala in Salute → Dati → Resting Heart Rate.</string>
     <string name="measure_rhr_mistakes">• Non misurare dopo caffè, stress o movimento.\n• Un picco isolato dopo poco sonno è normale: guarda la media a 7 giorni.</string>
     <string name="measure_rhr_why">La FC a riposo permette di stimare il VO₂ max, le zone Karvonen e il recupero.</string>
     <string name="help_bf_what" formatted="false">La percentuale del tuo peso totale composta da massa grassa, separata da muscoli, ossa, organi e acqua.</string>
     <string name="help_bf_read" formatted="false">Uomini: Atletico 6–13%, Fitness 14–17%, Accettabile 18–24%, Alto ≥25%.\nDonne: Atletico 14–20%, Fitness 21–24%, Accettabile 25–31%, Alto ≥32%.</string>
-    <string name="help_bf_tip">Stimata con la formula U.S. Navy (o RFM se inserisci solo vita e altezza). Molto più accurata dell\'IMC per chi ha muscolatura.</string>
+    <string name="help_bf_tip">Dà priorità a plicometro Jackson–Pollock 7/3, media BIA 7g (Health Connect), consenso metro (U.S. Navy, Covert Bailey, YMCA) e calibrazione DEXA.</string>
     <string name="help_lean_what">La massa magra è tutto tranne il grasso (muscoli, ossa, organi, acqua). La massa grassa è il peso totale di grasso in kg.</string>
     <string name="help_lean_read">Con allenamento di forza o dimagrimento si punta a mantenere o aumentare la massa magra mentre scende il grasso.</string>
     <string name="help_lean_tip" formatted="false">Calcolata automaticamente come Peso × (1 − % Grasso).</string>
