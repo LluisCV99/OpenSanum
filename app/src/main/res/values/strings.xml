@@ -375,7 +375,8 @@
     <string name="body_comp_bmr_katch">Katch-McArdle · lean mass</string>
     <string name="body_comp_bmr_mifflin">Mifflin-St Jeor</string>
     <string name="body_comp_bmi_ref">BMI (reference)</string>
-    <string name="body_comp_bmi_muscle_note">BMI may overestimate fat due to higher muscle mass; body fat % is in a healthy athletic range.</string>
+    <string name="body_comp_bmi_muscle_note" formatted="false">BMI is elevated mainly due to higher muscle mass; your body fat % is in a healthy range.</string>
+    <string name="body_comp_bmi_muscle_subtitle">%1$s · likely muscle mass</string>
     <string name="bf_cat_essential">Essential</string>
     <string name="bf_cat_athletic">Athletic</string>
     <string name="bf_cat_fitness">Fitness</string>

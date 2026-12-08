@@ -375,7 +375,8 @@
     <string name="body_comp_bmr_katch">Katch-McArdle · Magermasse</string>
     <string name="body_comp_bmr_mifflin">Mifflin-St Jeor</string>
     <string name="body_comp_bmi_ref">BMI (Referenz)</string>
-    <string name="body_comp_bmi_muscle_note">Der BMI kann Körperfett bei höherer Muskelmasse überschätzen; der Körperfettanteil liegt im gesunden athletischen Bereich.</string>
+    <string name="body_comp_bmi_muscle_note" formatted="false">Der BMI ist vor allem durch höhere Muskelmasse erhöht; dein Körperfett-% liegt im gesunden Bereich.</string>
+    <string name="body_comp_bmi_muscle_subtitle">%1$s · durch Muskelmasse</string>
     <string name="bf_cat_essential">Essenziell</string>
     <string name="bf_cat_athletic">Athletisch</string>
     <string name="bf_cat_fitness">Fitness</string>

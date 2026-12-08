@@ -163,13 +163,36 @@ object BodyCompositionCalculator {
             leanBodyMassKg = leanBodyMassKg,
         )
 
+        val highMuscleMass = ffmiCategory in setOf(
+            FfmiCategory.ATHLETIC,
+            FfmiCategory.SUPERIOR,
+        )
+        val aboveAverageMuscle = ffmiCategory == FfmiCategory.ABOVE_AVERAGE ||
+            (ffmi != null && (
+                (sex == BiologicalSex.MALE && ffmi >= 20.0) ||
+                    (sex == BiologicalSex.FEMALE && ffmi >= 15.5)
+                ))
+        val healthyAcceptableWithMuscle = bodyFatCategory == BodyFatCategory.ACCEPTABLE &&
+            (
+                highMuscleMass ||
+                    (
+                        aboveAverageMuscle &&
+                            (
+                                waistToHeightBand in setOf(RiskBand.LOW, RiskBand.HEALTHY) ||
+                                    (sex == BiologicalSex.MALE && bodyFatPercent != null && bodyFatPercent < 21.0) ||
+                                    (sex == BiologicalSex.FEMALE && bodyFatPercent != null && bodyFatPercent < 28.0)
+                                )
+                        )
+                )
         val bmiLikelyOverestimatesFat = bmi != null &&
             bmi >= 25.0 &&
-            bodyFatCategory in setOf(
-                BodyFatCategory.ESSENTIAL,
-                BodyFatCategory.ATHLETIC,
-                BodyFatCategory.FITNESS,
-            )
+            (
+                bodyFatCategory in setOf(
+                    BodyFatCategory.ESSENTIAL,
+                    BodyFatCategory.ATHLETIC,
+                    BodyFatCategory.FITNESS,
+                ) || healthyAcceptableWithMuscle
+                )
 
         return BodyCompositionSummary(
             bodyFatPercent = bodyFatPercent,

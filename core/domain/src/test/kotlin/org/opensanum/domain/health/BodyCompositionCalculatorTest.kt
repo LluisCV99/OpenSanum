@@ -58,6 +58,56 @@ class BodyCompositionCalculatorTest {
     }
 
     @Test
+    fun detectsMuscularAcceptableBodyFatWhereBmiOverestimatesFat() {
+        val profile = UserHealthProfile(
+            sex = BiologicalSex.MALE,
+            ageYears = 30,
+            heightCm = 178.0,
+            weightKg = 84.0,
+            waistCm = 89.0,
+            neckCm = 39.0,
+        )
+        val summary = profile.bodyComposition
+        assertEquals(BmiCategory.OVERWEIGHT, summary.bmiCategory)
+        assertEquals(BodyFatCategory.ACCEPTABLE, summary.bodyFatCategory)
+        assertEquals(FfmiCategory.ABOVE_AVERAGE, summary.ffmiCategory)
+        assertTrue(summary.bmiLikelyOverestimatesFat)
+    }
+
+    @Test
+    fun detectsTallMuscularAcceptableBuildWhereBmiOverestimatesFat() {
+        val profile = UserHealthProfile(
+            sex = BiologicalSex.MALE,
+            ageYears = 30,
+            heightCm = 195.0,
+            weightKg = 96.0,
+            waistCm = 95.0,
+            neckCm = 42.0,
+        )
+        val summary = profile.bodyComposition
+        assertEquals(BmiCategory.OVERWEIGHT, summary.bmiCategory)
+        assertEquals(BodyFatCategory.ACCEPTABLE, summary.bodyFatCategory)
+        assertTrue(summary.bmiLikelyOverestimatesFat)
+    }
+
+    @Test
+    fun doesNotFlagBmiOverestimateForHigherAcceptableFatWithoutHighMuscle() {
+        val profile = UserHealthProfile(
+            sex = BiologicalSex.MALE,
+            ageYears = 35,
+            heightCm = 180.0,
+            weightKg = 85.0,
+            waistCm = 96.0,
+            neckCm = 38.0,
+        )
+        val summary = profile.bodyComposition
+        assertEquals(BmiCategory.OVERWEIGHT, summary.bmiCategory)
+        assertEquals(BodyFatCategory.ACCEPTABLE, summary.bodyFatCategory)
+        assertEquals(RiskBand.MODERATE, summary.waistToHeightBand)
+        assertFalse(summary.bmiLikelyOverestimatesFat)
+    }
+
+    @Test
     fun calculatesFemaleUsNavyBodyFatAndWhr() {
         val profile = UserHealthProfile(
             sex = BiologicalSex.FEMALE,

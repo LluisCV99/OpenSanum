@@ -375,7 +375,8 @@
     <string name="body_comp_bmr_katch">Katch-McArdle · massa magra</string>
     <string name="body_comp_bmr_mifflin">Mifflin-St Jeor</string>
     <string name="body_comp_bmi_ref">IMC (referència)</string>
-    <string name="body_comp_bmi_muscle_note">L\'IMC pot sobreestimar el greix per una massa muscular elevada; el % de greix és en un rang atlètic saludable.</string>
+    <string name="body_comp_bmi_muscle_note" formatted="false">L\'IMC surt elevat sobretot per una massa muscular alta; el teu % de greix està en un rang saludable.</string>
+    <string name="body_comp_bmi_muscle_subtitle">%1$s · per massa muscular</string>
     <string name="bf_cat_essential">Essencial</string>
     <string name="bf_cat_athletic">Atlètic</string>
     <string name="bf_cat_fitness">Fitness</string>

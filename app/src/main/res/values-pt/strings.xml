@@ -375,7 +375,8 @@
     <string name="body_comp_bmr_katch">Katch-McArdle · massa magra</string>
     <string name="body_comp_bmr_mifflin">Mifflin-St Jeor</string>
     <string name="body_comp_bmi_ref">IMC (referência)</string>
-    <string name="body_comp_bmi_muscle_note">O IMC pode superestimar a gordura devido à maior massa muscular; o % de gordura está numa faixa atlética saudável.</string>
+    <string name="body_comp_bmi_muscle_note" formatted="false">O IMC está elevado sobretudo pela massa muscular alta; o teu % de gordura está num intervalo saudável.</string>
+    <string name="body_comp_bmi_muscle_subtitle">%1$s · por massa muscular</string>
     <string name="bf_cat_essential">Essencial</string>
     <string name="bf_cat_athletic">Atlético</string>
     <string name="bf_cat_fitness">Fitness</string>

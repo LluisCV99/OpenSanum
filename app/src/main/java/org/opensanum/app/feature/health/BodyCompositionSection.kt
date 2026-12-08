@@ -312,10 +312,15 @@ internal fun BodyCompositionCard(
             if (summary.bmi != null) {
                 OpenSanumHairlineDivider(insetStart = 16.dp)
                 val bmiCatLabel = summary.bmiCategory?.let { bmiCategoryLabel(it) }
+                val bmiSubtitle = if (summary.bmiLikelyOverestimatesFat && bmiCatLabel != null) {
+                    stringResource(R.string.body_comp_bmi_muscle_subtitle, bmiCatLabel)
+                } else {
+                    bmiCatLabel
+                }
                 IndexRow(
                     label = stringResource(R.string.body_comp_bmi_ref),
                     value = String.format(Locale.US, "%.1f", summary.bmi),
-                    subtitle = bmiCatLabel,
+                    subtitle = bmiSubtitle,
                     onHelpClick = { onExplainTopic(HealthMetricTopic.BMI) },
                 )
             }
@@ -421,7 +426,6 @@ private fun BodyFatRangeBar(
     }
     val success = OpenSanumTheme.colors.success
     val primary = MaterialTheme.colorScheme.primary
-    val warning = OpenSanumTheme.colors.warning
     val error = MaterialTheme.colorScheme.error
     val markerColor = MaterialTheme.colorScheme.onSurface
     val surfaceColor = MaterialTheme.colorScheme.surface
@@ -430,7 +434,7 @@ private fun BodyFatRangeBar(
         primary.copy(alpha = 0.45f),
         success.copy(alpha = 0.70f),
         success.copy(alpha = 0.45f),
-        warning.copy(alpha = 0.65f),
+        primary.copy(alpha = 0.55f),
         error.copy(alpha = 0.65f),
     )
 
@@ -610,7 +614,7 @@ private fun bodyFatCategoryLabelAndColor(category: BodyFatCategory): Pair<String
     BodyFatCategory.ESSENTIAL -> stringResource(R.string.bf_cat_essential) to MaterialTheme.colorScheme.primary
     BodyFatCategory.ATHLETIC -> stringResource(R.string.bf_cat_athletic) to OpenSanumTheme.colors.success
     BodyFatCategory.FITNESS -> stringResource(R.string.bf_cat_fitness) to OpenSanumTheme.colors.success
-    BodyFatCategory.ACCEPTABLE -> stringResource(R.string.bf_cat_acceptable) to OpenSanumTheme.colors.warning
+    BodyFatCategory.ACCEPTABLE -> stringResource(R.string.bf_cat_acceptable) to MaterialTheme.colorScheme.primary
     BodyFatCategory.HIGH -> stringResource(R.string.bf_cat_high) to MaterialTheme.colorScheme.error
 }
 

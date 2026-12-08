@@ -375,7 +375,8 @@
     <string name="body_comp_bmr_katch">Katch-McArdle · masse maigre</string>
     <string name="body_comp_bmr_mifflin">Mifflin-St Jeor</string>
     <string name="body_comp_bmi_ref">IMC (référence)</string>
-    <string name="body_comp_bmi_muscle_note">L\'IMC peut surestimer la graisse en cas de masse musculaire élevée ; le % de masse grasse est dans une plage athlétique saine.</string>
+    <string name="body_comp_bmi_muscle_note" formatted="false">L\'IMC est élevé surtout en raison d\'une masse musculaire importante ; votre % de masse grasse est dans une plage saine.</string>
+    <string name="body_comp_bmi_muscle_subtitle">%1$s · dû à la masse musculaire</string>
     <string name="bf_cat_essential">Essentiel</string>
     <string name="bf_cat_athletic">Athlétique</string>
     <string name="bf_cat_fitness">Fitness</string>
