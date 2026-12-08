@@ -213,6 +213,9 @@ internal class OpenSanumDatabase(private val context: Context) :
                 age_years INTEGER,
                 height_cm REAL,
                 weight_kg REAL,
+                waist_cm REAL,
+                neck_cm REAL,
+                hip_cm REAL,
                 blood_type TEXT NOT NULL DEFAULT '',
                 allergies_summary TEXT NOT NULL DEFAULT '',
                 conditions_summary TEXT NOT NULL DEFAULT '',
@@ -324,6 +327,11 @@ internal class OpenSanumDatabase(private val context: Context) :
             addColumnIfMissing(db, "documents", "user_locked_fields_json", "TEXT NOT NULL DEFAULT '[]'")
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_documents_study_date ON documents(study_date DESC)")
             createAnatomyAndEpisodeTables(db)
+        }
+        if (oldVersion < 4) {
+            addColumnIfMissing(db, "health_profile", "waist_cm", "REAL")
+            addColumnIfMissing(db, "health_profile", "neck_cm", "REAL")
+            addColumnIfMissing(db, "health_profile", "hip_cm", "REAL")
         }
     }
 
@@ -498,6 +506,6 @@ internal class OpenSanumDatabase(private val context: Context) :
 
     companion object {
         const val DB_NAME = "opensanum.db"
-        const val DB_VERSION = 3
+        const val DB_VERSION = 4
     }
 }

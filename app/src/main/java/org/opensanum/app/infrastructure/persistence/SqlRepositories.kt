@@ -827,8 +827,9 @@ internal class SqlHealthRepository(private val dbHelper: OpenSanumDatabase) :
         dbHelper.readableDatabase.query(
             "health_profile",
             arrayOf(
-                "sex", "age_years", "height_cm", "weight_kg", "blood_type",
-                "allergies_summary", "conditions_summary", "surgeries_history", "family_history", "updated_at",
+                "sex", "age_years", "height_cm", "weight_kg", "waist_cm", "neck_cm", "hip_cm",
+                "blood_type", "allergies_summary", "conditions_summary", "surgeries_history",
+                "family_history", "updated_at",
             ),
             "id = ?",
             arrayOf("default"),
@@ -840,12 +841,15 @@ internal class SqlHealthRepository(private val dbHelper: OpenSanumDatabase) :
                 ageYears = if (c.isNull(1)) null else c.getInt(1),
                 heightCm = if (c.isNull(2)) null else c.getDouble(2),
                 weightKg = if (c.isNull(3)) null else c.getDouble(3),
-                bloodType = c.getString(4).orEmpty(),
-                allergiesSummary = c.getString(5).orEmpty(),
-                conditionsSummary = c.getString(6).orEmpty(),
-                surgeriesHistory = c.getString(7).orEmpty(),
-                familyHistory = c.getString(8).orEmpty(),
-                updatedAt = c.getLong(9),
+                waistCm = if (c.isNull(4)) null else c.getDouble(4),
+                neckCm = if (c.isNull(5)) null else c.getDouble(5),
+                hipCm = if (c.isNull(6)) null else c.getDouble(6),
+                bloodType = c.getString(7).orEmpty(),
+                allergiesSummary = c.getString(8).orEmpty(),
+                conditionsSummary = c.getString(9).orEmpty(),
+                surgeriesHistory = c.getString(10).orEmpty(),
+                familyHistory = c.getString(11).orEmpty(),
+                updatedAt = c.getLong(12),
             )
         }
     }
@@ -863,6 +867,9 @@ internal class SqlHealthRepository(private val dbHelper: OpenSanumDatabase) :
                     if (profile.ageYears != null) put("age_years", profile.ageYears) else putNull("age_years")
                     if (profile.heightCm != null) put("height_cm", profile.heightCm) else putNull("height_cm")
                     if (profile.weightKg != null) put("weight_kg", profile.weightKg) else putNull("weight_kg")
+                    if (profile.waistCm != null) put("waist_cm", profile.waistCm) else putNull("waist_cm")
+                    if (profile.neckCm != null) put("neck_cm", profile.neckCm) else putNull("neck_cm")
+                    if (profile.hipCm != null) put("hip_cm", profile.hipCm) else putNull("hip_cm")
                     put("blood_type", profile.bloodType.trim().take(16))
                     put("allergies_summary", profile.allergiesSummary.trim().take(500))
                     put("conditions_summary", profile.conditionsSummary.trim().take(500))

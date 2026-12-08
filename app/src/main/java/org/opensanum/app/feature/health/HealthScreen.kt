@@ -58,6 +58,7 @@ import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Watch
@@ -153,6 +154,7 @@ internal fun HealthScreen(
     val listState = rememberLazyListState()
     var tab by remember { mutableIntStateOf(0) }
     val savedMsg = stringResource(R.string.save_health_entry)
+    val snapshotSavedMsg = stringResource(R.string.body_comp_snapshot_saved)
     val wearableEmptyMsg = stringResource(R.string.wearable_import_empty)
     val importErrorMsg = stringResource(R.string.import_error_generic)
     var observations by remember { mutableStateOf<List<HealthObservation>>(emptyList()) }
@@ -165,6 +167,7 @@ internal fun HealthScreen(
     var selectedChartLabel by remember { mutableStateOf<String?>(null) }
     var showAddSheet by remember { mutableStateOf(false) }
     var showEditProfileSheet by remember { mutableStateOf(false) }
+    var showMeasurementGuideSheet by remember { mutableStateOf(false) }
     var activeBodyRegion by remember { mutableStateOf<BodyRegion?>(null) }
     var wearableBusy by remember { mutableStateOf(false) }
     var showWearableFormatSheet by remember { mutableStateOf(false) }
@@ -275,6 +278,10 @@ internal fun HealthScreen(
                         ) {
                             listOf(
                                 "Weight" to "kg",
+                                "Waist" to "cm",
+                                "Neck" to "cm",
+                                "Hip" to "cm",
+                                "Body Fat" to "%",
                                 "Blood Pressure" to "mmHg",
                                 "Heart Rate" to "bpm",
                                 "Glucose" to "mg/dL",
@@ -326,17 +333,46 @@ internal fun HealthScreen(
                                 scope.launch {
                                     val saved = container.healthRepo.addManualObservation(obsLabel, obsValue, obsUnit)
                                     val lower = saved.label.lowercase()
-                                    if (saved.numericValue != null && ("weight" in lower || "pes" in lower || "peso" in lower)) {
-                                        val cur = container.healthRepo.getHealthProfile()
-                                        container.healthRepo.upsertHealthProfile(
-                                            cur.copy(weightKg = saved.numericValue!!.toDouble(), updatedAt = System.currentTimeMillis()),
-                                        )
-                                    } else if (saved.numericValue != null && ("height" in lower || "altur" in lower || "talla" in lower)) {
-                                        val cur = container.healthRepo.getHealthProfile()
-                                        val cm = saved.numericValue!!.toDouble().let { if (it < 3.0) it * 100.0 else it }
-                                        container.healthRepo.upsertHealthProfile(
-                                            cur.copy(heightCm = cm, updatedAt = System.currentTimeMillis()),
-                                        )
+                                    val num = saved.numericValue?.toDouble()
+                                    if (num != null) {
+                                        when {
+                                            "weight" in lower || "pes" in lower || "peso" in lower -> {
+                                                val cur = container.healthRepo.getHealthProfile()
+                                                container.healthRepo.upsertHealthProfile(
+                                                    cur.copy(weightKg = num, updatedAt = System.currentTimeMillis()),
+                                                )
+                                            }
+                                            "height" in lower || "altur" in lower || "talla" in lower -> {
+                                                val cur = container.healthRepo.getHealthProfile()
+                                                val cm = if (num < 3.0) num * 100.0 else num
+                                                container.healthRepo.upsertHealthProfile(
+                                                    cur.copy(heightCm = cm, updatedAt = System.currentTimeMillis()),
+                                                )
+                                            }
+                                            ("waist" in lower || "cintura" in lower || "taille" in lower || "vita" in lower) &&
+                                                num in 40.0..220.0 -> {
+                                                val cur = container.healthRepo.getHealthProfile()
+                                                container.healthRepo.upsertHealthProfile(
+                                                    cur.copy(waistCm = num, updatedAt = System.currentTimeMillis()),
+                                                )
+                                            }
+                                            ("neck" in lower || "coll" in lower || "cuello" in lower || "cou" in lower ||
+                                                "hals" in lower || "collo" in lower || "pesco" in lower) &&
+                                                num in 20.0..80.0 -> {
+                                                val cur = container.healthRepo.getHealthProfile()
+                                                container.healthRepo.upsertHealthProfile(
+                                                    cur.copy(neckCm = num, updatedAt = System.currentTimeMillis()),
+                                                )
+                                            }
+                                            ("hip" in lower || "maluc" in lower || "cadera" in lower || "hanche" in lower ||
+                                                "hüft" in lower || "huft" in lower || "fianch" in lower || "quadril" in lower) &&
+                                                num in 50.0..220.0 -> {
+                                                val cur = container.healthRepo.getHealthProfile()
+                                                container.healthRepo.upsertHealthProfile(
+                                                    cur.copy(hipCm = num, updatedAt = System.currentTimeMillis()),
+                                                )
+                                            }
+                                        }
                                     }
                                     selectedChartLabel = obsLabel.trim()
                                     obsLabel = ""
@@ -552,6 +588,9 @@ internal fun HealthScreen(
         var editAge by remember(profile) { mutableStateOf(profile.ageYears?.toString().orEmpty()) }
         var editHeight by remember(profile) { mutableStateOf(profile.heightCm?.toInt()?.toString().orEmpty()) }
         var editWeight by remember(profile) { mutableStateOf(profile.weightKg?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editWaist by remember(profile) { mutableStateOf(profile.waistCm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editNeck by remember(profile) { mutableStateOf(profile.neckCm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
+        var editHip by remember(profile) { mutableStateOf(profile.hipCm?.let { String.format(Locale.US, "%.1f", it) }.orEmpty()) }
         var editBlood by remember(profile) { mutableStateOf(profile.bloodType) }
         var editAllergies by remember(profile) { mutableStateOf(profile.allergiesSummary) }
         var editConditions by remember(profile) { mutableStateOf(profile.conditionsSummary) }
@@ -623,6 +662,67 @@ internal fun HealthScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_measurements_section).uppercase(),
+                        style = MaterialTheme.typography.labelSmall.eyebrow(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    IconButton(
+                        onClick = { showMeasurementGuideSheet = true },
+                        modifier = Modifier.size(30.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = stringResource(R.string.body_comp_guide_cd),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = editWaist,
+                        onValueChange = { editWaist = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6) },
+                        label = { Text("${stringResource(R.string.profile_waist)} (cm)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = editNeck,
+                        onValueChange = { editNeck = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6) },
+                        label = { Text("${stringResource(R.string.profile_neck)} (cm)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                OutlinedTextField(
+                    value = editHip,
+                    onValueChange = { editHip = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' }.take(6) },
+                    label = { Text("${stringResource(R.string.profile_hip)} (cm)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(0.5f),
+                )
+                val draftProfile = UserHealthProfile(
+                    sex = editSex,
+                    ageYears = editAge.toIntOrNull()?.takeIf { it in 1..120 },
+                    heightCm = editHeight.replace(',', '.').toDoubleOrNull()?.takeIf { it in 40.0..260.0 },
+                    weightKg = editWeight.replace(',', '.').toDoubleOrNull()?.takeIf { it in 10.0..400.0 },
+                    waistCm = editWaist.replace(',', '.').toDoubleOrNull()?.takeIf { it in 40.0..220.0 },
+                    neckCm = editNeck.replace(',', '.').toDoubleOrNull()?.takeIf { it in 20.0..80.0 },
+                    hipCm = editHip.replace(',', '.').toDoubleOrNull()?.takeIf { it in 50.0..220.0 },
+                )
+                BodyCompositionLivePreview(draftProfile)
                 OutlinedTextField(
                     value = editAllergies,
                     onValueChange = { editAllergies = it.take(400) },
@@ -671,6 +771,9 @@ internal fun HealthScreen(
                                     ageYears = editAge.toIntOrNull()?.takeIf { it in 1..120 },
                                     heightCm = editHeight.replace(',', '.').toDoubleOrNull()?.takeIf { it in 40.0..260.0 },
                                     weightKg = editWeight.replace(',', '.').toDoubleOrNull()?.takeIf { it in 10.0..400.0 },
+                                    waistCm = editWaist.replace(',', '.').toDoubleOrNull()?.takeIf { it in 40.0..220.0 },
+                                    neckCm = editNeck.replace(',', '.').toDoubleOrNull()?.takeIf { it in 20.0..80.0 },
+                                    hipCm = editHip.replace(',', '.').toDoubleOrNull()?.takeIf { it in 50.0..220.0 },
                                     bloodType = editBlood.trim(),
                                     allergiesSummary = editAllergies.trim(),
                                     conditionsSummary = editConditions.trim(),
@@ -687,6 +790,13 @@ internal fun HealthScreen(
                 ) { Text(stringResource(R.string.save_health_entry)) }
             }
         }
+    }
+
+    if (showMeasurementGuideSheet) {
+        BodyMeasurementGuideSheet(
+            onDismiss = { showMeasurementGuideSheet = false },
+            onEditNow = { showEditProfileSheet = true },
+        )
     }
 
     if (showWearableFormatSheet) {
@@ -984,12 +1094,6 @@ internal fun HealthScreen(
                                             value = profile.weightKg?.let { "${String.format(Locale.US, "%.1f", it)} kg" } ?: "—",
                                             modifier = Modifier.weight(1f),
                                         )
-                                        ProfileVerticalHairline()
-                                        ProfileStatCell(
-                                            label = stringResource(R.string.profile_bmi),
-                                            value = profile.bmi?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
-                                            modifier = Modifier.weight(1f),
-                                        )
                                     }
 
                                     OpenSanumHairlineDivider(insetStart = 0.dp)
@@ -1087,6 +1191,51 @@ internal fun HealthScreen(
                                     }
                                 }
                             }
+                        }
+
+                        item {
+                            OpenSanumSectionEyebrow(
+                                text = stringResource(R.string.body_comp_title),
+                                modifier = Modifier.padding(top = 4.dp),
+                                trailing = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            onClick = { showMeasurementGuideSheet = true },
+                                            modifier = Modifier.size(32.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Info,
+                                                contentDescription = stringResource(R.string.body_comp_guide_cd),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                        TextButton(onClick = { showEditProfileSheet = true }) {
+                                            Text(stringResource(R.string.body_comp_measure))
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                        item {
+                            BodyCompositionCard(
+                                profile = profile,
+                                onEditMeasures = { showEditProfileSheet = true },
+                                onOpenGuide = { showMeasurementGuideSheet = true },
+                                onLogSnapshot = { bf ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    scope.launch {
+                                        container.healthRepo.addManualObservation(
+                                            label = "Body Fat",
+                                            rawValue = String.format(Locale.US, "%.1f", bf),
+                                            unit = "%",
+                                        )
+                                        reload()
+                                        snackbarHostState.showSnackbar(snapshotSavedMsg)
+                                    }
+                                },
+                                onAskAssistant = onAskAssistant,
+                            )
                         }
 
                         item {
@@ -1962,6 +2111,9 @@ private fun metricVisuals(label: String): Pair<ImageVector, Color> {
             Icons.Rounded.Favorite to MaterialTheme.colorScheme.tertiary
         "weight" in lower || "pes" in lower || "peso" in lower ->
             Icons.Rounded.MonitorWeight to MaterialTheme.colorScheme.primary
+        "fat" in lower || "greix" in lower || "grasa" in lower || "waist" in lower ||
+            "cintura" in lower || "neck" in lower || "coll" in lower || "hip" in lower || "maluc" in lower ->
+            Icons.Rounded.Straighten to MaterialTheme.colorScheme.primary
         "step" in lower || "pass" in lower || "paso" in lower ->
             Icons.AutoMirrored.Rounded.DirectionsWalk to OpenSanumTheme.colors.success
         "sleep" in lower || "son" in lower || "sueñ" in lower ->

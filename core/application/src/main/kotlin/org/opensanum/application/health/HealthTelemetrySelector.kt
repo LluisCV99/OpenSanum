@@ -46,6 +46,9 @@ object HealthTelemetrySelector {
     private val bodyActivityKeywords = setOf(
         "pes", "peso", "weight", "imc", "bmi", "passes", "pasos", "steps", "calories",
         "calorias", "energia", "energy", "vo2", "alcada", "altura", "height", "dieta", "diet",
+        "greix", "grasa", "fat", "cintura", "waist", "coll", "cuello", "neck", "maluc",
+        "cadera", "hip", "muscul", "muscle", "ffmi", "bmr", "composicio", "composicion",
+        "composition",
     )
 
     private val broadOverviewKeywords = setOf(
@@ -238,7 +241,7 @@ object HealthTelemetrySelector {
             codes += listOf("spo2", "respiratory_rate", "skin_temp")
         }
         if (hasAnyKeyword(normPrompt, bodyActivityKeywords)) {
-            codes += listOf("weight", "height", "steps", "energy_burned", "vo2_max")
+            codes += listOf("weight", "height", "steps", "energy_burned", "vo2_max", "waist", "neck", "hip", "body_fat", "body fat")
         }
 
         val isBroad = hasAnyKeyword(normPrompt, broadOverviewKeywords)

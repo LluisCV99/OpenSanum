@@ -1,0 +1,686 @@
+package org.opensanum.app.feature.health
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Biotech
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Straighten
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import java.util.Locale
+import org.opensanum.app.R
+import org.opensanum.designsystem.components.OpenSanumGroupedCard
+import org.opensanum.designsystem.components.OpenSanumHairlineDivider
+import org.opensanum.designsystem.components.StatusPill
+import org.opensanum.designsystem.theme.OpenSanumTheme
+import org.opensanum.designsystem.theme.eyebrow
+import org.opensanum.designsystem.theme.mono
+import org.opensanum.domain.health.BiologicalSex
+import org.opensanum.domain.health.BmiCategory
+import org.opensanum.domain.health.BmrMethod
+import org.opensanum.domain.health.BodyFatCategory
+import org.opensanum.domain.health.BodyFatMethod
+import org.opensanum.domain.health.FfmiCategory
+import org.opensanum.domain.health.RiskBand
+import org.opensanum.domain.health.UserHealthProfile
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun BodyCompositionCard(
+    profile: UserHealthProfile,
+    onEditMeasures: () -> Unit,
+    onOpenGuide: () -> Unit,
+    onLogSnapshot: (Double) -> Unit,
+    onAskAssistant: (String) -> Unit,
+) {
+    val summary = profile.bodyComposition
+    val askPrompt = stringResource(R.string.body_comp_ask_ai_prompt)
+
+    OpenSanumGroupedCard {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // 3-column circumference strip
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .clickable(onClick = onEditMeasures),
+            ) {
+                MeasureStatCell(
+                    label = stringResource(R.string.profile_waist),
+                    value = profile.waistCm?.let { "${String.format(Locale.US, "%.1f", it)} cm" } ?: "—",
+                    modifier = Modifier.weight(1f),
+                )
+                VerticalHairline()
+                MeasureStatCell(
+                    label = stringResource(R.string.profile_neck),
+                    value = profile.neckCm?.let { "${String.format(Locale.US, "%.1f", it)} cm" } ?: "—",
+                    modifier = Modifier.weight(1f),
+                )
+                VerticalHairline()
+                MeasureStatCell(
+                    label = stringResource(R.string.profile_hip),
+                    value = profile.hipCm?.let { "${String.format(Locale.US, "%.1f", it)} cm" } ?: "—",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            if (summary.bodyFatPercent != null) {
+                val bf = summary.bodyFatPercent!!
+                OpenSanumHairlineDivider(insetStart = 0.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.body_comp_body_fat).uppercase(),
+                                style = MaterialTheme.typography.labelSmall.eyebrow(),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = "${String.format(Locale.US, "%.1f", bf)}%",
+                                    style = MaterialTheme.typography.headlineMedium.mono(),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                val methodLabel = when (summary.bodyFatMethod) {
+                                    BodyFatMethod.US_NAVY -> stringResource(R.string.body_comp_method_navy)
+                                    BodyFatMethod.RFM -> stringResource(R.string.body_comp_method_rfm)
+                                    null -> ""
+                                }
+                                if (methodLabel.isNotBlank()) {
+                                    Text(
+                                        text = methodLabel,
+                                        style = MaterialTheme.typography.labelSmall.mono(),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(bottom = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+                        summary.bodyFatCategory?.let { cat ->
+                            val (catLabel, catColor) = bodyFatCategoryLabelAndColor(cat)
+                            StatusPill(
+                                text = catLabel,
+                                icon = null,
+                                tint = catColor,
+                                showDot = true,
+                            )
+                        }
+                    }
+
+                    BodyFatRangeBar(
+                        sex = profile.sex,
+                        bodyFatPercent = bf,
+                    )
+
+                    if (summary.bodyFatMethod == BodyFatMethod.RFM) {
+                        Text(
+                            text = stringResource(R.string.body_comp_add_neck_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    if (summary.bmiLikelyOverestimatesFat) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Verified,
+                                contentDescription = null,
+                                tint = OpenSanumTheme.colors.success,
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .size(16.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.body_comp_bmi_muscle_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+            } else {
+                OpenSanumHairlineDivider(insetStart = 0.dp)
+                val guidanceText = when {
+                    profile.sex == BiologicalSex.UNSPECIFIED -> stringResource(R.string.body_comp_need_sex)
+                    profile.sex == BiologicalSex.FEMALE -> stringResource(R.string.body_comp_need_measures_female)
+                    else -> stringResource(R.string.body_comp_need_measures_male)
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onEditMeasures)
+                        .padding(horizontal = 16.dp, vertical = 13.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Straighten,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = guidanceText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            if (summary.leanBodyMassKg != null) {
+                OpenSanumHairlineDivider(insetStart = 0.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
+                ) {
+                    MeasureStatCell(
+                        label = stringResource(R.string.body_comp_lean_mass),
+                        value = "${String.format(Locale.US, "%.1f", summary.leanBodyMassKg)} kg",
+                        modifier = Modifier.weight(1f),
+                    )
+                    VerticalHairline()
+                    MeasureStatCell(
+                        label = stringResource(R.string.body_comp_fat_mass),
+                        value = summary.fatMassKg?.let { "${String.format(Locale.US, "%.1f", it)} kg" } ?: "—",
+                        modifier = Modifier.weight(1f),
+                    )
+                    VerticalHairline()
+                    MeasureStatCell(
+                        label = stringResource(R.string.body_comp_ffmi),
+                        value = summary.ffmi?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
+                        subtitle = summary.ffmiCategory?.let { ffmiCategoryLabel(it) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            if (summary.waistToHeightRatio != null) {
+                OpenSanumHairlineDivider(insetStart = 16.dp)
+                val band = summary.waistToHeightBand
+                IndexRow(
+                    label = stringResource(R.string.body_comp_whtr),
+                    value = String.format(Locale.US, "%.2f", summary.waistToHeightRatio),
+                    pill = band?.let { riskBandLabelAndColor(it) },
+                )
+            }
+
+            if (summary.waistToHipRatio != null) {
+                OpenSanumHairlineDivider(insetStart = 16.dp)
+                val band = summary.waistToHipBand
+                IndexRow(
+                    label = stringResource(R.string.body_comp_whr),
+                    value = String.format(Locale.US, "%.2f", summary.waistToHipRatio),
+                    pill = band?.let { riskBandLabelAndColor(it) },
+                )
+            }
+
+            summary.bmrKcal?.let { bmrKcal ->
+                OpenSanumHairlineDivider(insetStart = 16.dp)
+                val methodCaption = when (summary.bmrMethod) {
+                    BmrMethod.KATCH_MCARDLE -> stringResource(R.string.body_comp_bmr_katch)
+                    BmrMethod.MIFFLIN_ST_JEOR -> stringResource(R.string.body_comp_bmr_mifflin)
+                    null -> null
+                }
+                IndexRow(
+                    label = stringResource(R.string.body_comp_bmr),
+                    value = stringResource(R.string.body_comp_bmr_unit, bmrKcal),
+                    subtitle = methodCaption,
+                )
+            }
+
+            if (summary.bmi != null) {
+                OpenSanumHairlineDivider(insetStart = 16.dp)
+                val bmiCatLabel = summary.bmiCategory?.let { bmiCategoryLabel(it) }
+                IndexRow(
+                    label = stringResource(R.string.body_comp_bmi_ref),
+                    value = String.format(Locale.US, "%.1f", summary.bmi),
+                    subtitle = bmiCatLabel,
+                )
+            }
+
+            if (summary.bodyFatPercent != null) {
+                OpenSanumHairlineDivider(insetStart = 0.dp)
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    OutlinedButton(
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        onClick = { onAskAssistant(askPrompt) },
+                    ) {
+                        Icon(Icons.Rounded.Biotech, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.body_comp_ask_ai), style = MaterialTheme.typography.labelMedium)
+                    }
+                    FilledTonalButton(
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        onClick = { onLogSnapshot(summary.bodyFatPercent!!) },
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.body_comp_log_snapshot), style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun BodyCompositionLivePreview(profile: UserHealthProfile) {
+    val summary = profile.bodyComposition
+    if (!summary.hasAnyMetric) return
+
+    OpenSanumGroupedCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.body_comp_live_preview).uppercase(),
+                style = MaterialTheme.typography.labelSmall.eyebrow(),
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                summary.bodyFatPercent?.let { bf ->
+                    PreviewStat(
+                        label = stringResource(R.string.body_comp_body_fat),
+                        value = "${String.format(Locale.US, "%.1f", bf)}%",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                summary.leanBodyMassKg?.let { lbm ->
+                    PreviewStat(
+                        label = stringResource(R.string.body_comp_lean_mass),
+                        value = "${String.format(Locale.US, "%.1f", lbm)} kg",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                summary.waistToHeightRatio?.let { whtr ->
+                    PreviewStat(
+                        label = stringResource(R.string.body_comp_whtr),
+                        value = String.format(Locale.US, "%.2f", whtr),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                summary.bmrKcal?.let { kcal ->
+                    PreviewStat(
+                        label = stringResource(R.string.body_comp_bmr),
+                        value = "$kcal",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun BodyMeasurementGuideSheet(
+    onDismiss: () -> Unit,
+    onEditNow: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.body_comp_guide_title),
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            OpenSanumGroupedCard {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.body_comp_guide_tape_title).uppercase(),
+                        style = MaterialTheme.typography.labelSmall.eyebrow(),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = stringResource(R.string.body_comp_guide_tape_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+            OpenSanumGroupedCard {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.body_comp_guide_formulas_title).uppercase(),
+                        style = MaterialTheme.typography.labelSmall.eyebrow(),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = stringResource(R.string.body_comp_guide_formulas_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.body_comp_guide_disclaimer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                shape = CircleShape,
+                onClick = {
+                    onDismiss()
+                    onEditNow()
+                },
+            ) {
+                Icon(Icons.Rounded.Straighten, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.edit_health_profile))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BodyFatRangeBar(
+    sex: BiologicalSex,
+    bodyFatPercent: Double,
+) {
+    val maxScale = if (sex == BiologicalSex.FEMALE) 42f else 35f
+    val minScale = if (sex == BiologicalSex.FEMALE) 10f else 3f
+    val cuts = if (sex == BiologicalSex.FEMALE) {
+        listOf(14f, 21f, 25f, 32f)
+    } else {
+        listOf(6f, 14f, 18f, 25f)
+    }
+    val success = OpenSanumTheme.colors.success
+    val primary = MaterialTheme.colorScheme.primary
+    val warning = OpenSanumTheme.colors.warning
+    val error = MaterialTheme.colorScheme.error
+    val markerColor = MaterialTheme.colorScheme.onSurface
+    val surfaceColor = MaterialTheme.colorScheme.surface
+
+    val segmentColors = listOf(
+        primary.copy(alpha = 0.45f),
+        success.copy(alpha = 0.70f),
+        success.copy(alpha = 0.45f),
+        warning.copy(alpha = 0.65f),
+        error.copy(alpha = 0.65f),
+    )
+
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(14.dp),
+    ) {
+        val barHeight = 6.dp.toPx()
+        val top = (size.height - barHeight) / 2f
+        val gap = 2.dp.toPx()
+        val totalSpan = maxScale - minScale
+        val boundaries = listOf(minScale) + cuts + listOf(maxScale)
+
+        for (i in 0 until boundaries.lastIndex) {
+            val startFrac = ((boundaries[i] - minScale) / totalSpan).coerceIn(0f, 1f)
+            val endFrac = ((boundaries[i + 1] - minScale) / totalSpan).coerceIn(0f, 1f)
+            val x = startFrac * size.width + if (i > 0) gap / 2f else 0f
+            val w = ((endFrac - startFrac) * size.width - if (i > 0 && i < boundaries.lastIndex - 1) gap else gap / 2f)
+                .coerceAtLeast(1f)
+            drawRoundRect(
+                color = segmentColors[i],
+                topLeft = Offset(x, top),
+                size = Size(w, barHeight),
+                cornerRadius = CornerRadius(barHeight / 2f, barHeight / 2f),
+            )
+        }
+
+        val markerFrac = ((bodyFatPercent.toFloat() - minScale) / totalSpan).coerceIn(0.02f, 0.98f)
+        val cx = markerFrac * size.width
+        val cy = size.height / 2f
+        drawCircle(color = surfaceColor, radius = 6.dp.toPx(), center = Offset(cx, cy))
+        drawCircle(color = markerColor, radius = 4.dp.toPx(), center = Offset(cx, cy))
+    }
+}
+
+@Composable
+private fun MeasureStatCell(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall.eyebrow(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall.mono(),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun IndexRow(
+    label: String,
+    value: String,
+    subtitle: String? = null,
+    pill: Pair<String, Color>? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 11.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall.mono(),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (pill != null) {
+                StatusPill(
+                    text = pill.first,
+                    icon = null,
+                    tint = pill.second,
+                    showDot = true,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewStat(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall.mono(),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun VerticalHairline() {
+    Box(
+        modifier = Modifier
+            .width(0.5.dp)
+            .fillMaxHeight()
+            .background(OpenSanumTheme.colors.subtleBorder),
+    )
+}
+
+@Composable
+private fun bodyFatCategoryLabelAndColor(category: BodyFatCategory): Pair<String, Color> = when (category) {
+    BodyFatCategory.ESSENTIAL -> stringResource(R.string.bf_cat_essential) to MaterialTheme.colorScheme.primary
+    BodyFatCategory.ATHLETIC -> stringResource(R.string.bf_cat_athletic) to OpenSanumTheme.colors.success
+    BodyFatCategory.FITNESS -> stringResource(R.string.bf_cat_fitness) to OpenSanumTheme.colors.success
+    BodyFatCategory.ACCEPTABLE -> stringResource(R.string.bf_cat_acceptable) to OpenSanumTheme.colors.warning
+    BodyFatCategory.HIGH -> stringResource(R.string.bf_cat_high) to MaterialTheme.colorScheme.error
+}
+
+@Composable
+private fun ffmiCategoryLabel(category: FfmiCategory): String = when (category) {
+    FfmiCategory.BELOW_AVERAGE -> stringResource(R.string.ffmi_cat_below_avg)
+    FfmiCategory.AVERAGE -> stringResource(R.string.ffmi_cat_average)
+    FfmiCategory.ABOVE_AVERAGE -> stringResource(R.string.ffmi_cat_above_avg)
+    FfmiCategory.ATHLETIC -> stringResource(R.string.ffmi_cat_athletic)
+    FfmiCategory.SUPERIOR -> stringResource(R.string.ffmi_cat_superior)
+}
+
+@Composable
+private fun riskBandLabelAndColor(band: RiskBand): Pair<String, Color> = when (band) {
+    RiskBand.LOW -> stringResource(R.string.risk_band_low) to MaterialTheme.colorScheme.primary
+    RiskBand.HEALTHY -> stringResource(R.string.risk_band_healthy) to OpenSanumTheme.colors.success
+    RiskBand.MODERATE -> stringResource(R.string.risk_band_moderate) to OpenSanumTheme.colors.warning
+    RiskBand.HIGH -> stringResource(R.string.risk_band_high) to MaterialTheme.colorScheme.error
+}
+
+@Composable
+private fun bmiCategoryLabel(category: BmiCategory): String = when (category) {
+    BmiCategory.UNDERWEIGHT -> stringResource(R.string.bmi_cat_underweight)
+    BmiCategory.NORMAL -> stringResource(R.string.bmi_cat_normal)
+    BmiCategory.OVERWEIGHT -> stringResource(R.string.bmi_cat_overweight)
+    BmiCategory.OBESE -> stringResource(R.string.bmi_cat_obese)
+}

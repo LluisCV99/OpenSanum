@@ -11,6 +11,8 @@ import org.opensanum.domain.conversation.ChatMessage
 import org.opensanum.domain.conversation.MessageRole
 import org.opensanum.domain.documents.EvidenceSpan
 import org.opensanum.domain.health.BiologicalSex
+import org.opensanum.domain.health.BmrMethod
+import org.opensanum.domain.health.BodyFatMethod
 import org.opensanum.domain.health.BodySymptomEntry
 import org.opensanum.domain.health.HealthObservation
 import org.opensanum.domain.health.MedicationRecord
@@ -77,7 +79,49 @@ object ContextAssembler {
                 profile.ageYears?.let { add("Age: $it years") }
                 profile.heightCm?.let { add("Height: ${String.format(Locale.US, "%.0f", it)} cm") }
                 profile.weightKg?.let { add("Weight: ${String.format(Locale.US, "%.1f", it)} kg") }
-                profile.bmi?.let { add("BMI: ${String.format(Locale.US, "%.1f", it)}") }
+                profile.waistCm?.let { add("Waist: ${String.format(Locale.US, "%.1f", it)} cm") }
+                profile.neckCm?.let { add("Neck: ${String.format(Locale.US, "%.1f", it)} cm") }
+                profile.hipCm?.let { add("Hip: ${String.format(Locale.US, "%.1f", it)} cm") }
+                val comp = profile.bodyComposition
+                comp.bodyFatPercent?.let { bf ->
+                    val methodLabel = when (comp.bodyFatMethod) {
+                        BodyFatMethod.US_NAVY -> "U.S. Navy"
+                        BodyFatMethod.RFM -> "RFM"
+                        null -> ""
+                    }
+                    val catLabel = comp.bodyFatCategory?.name?.lowercase(Locale.US)?.replace('_', ' ').orEmpty()
+                    val meta = listOf(methodLabel, catLabel).filter { it.isNotBlank() }.joinToString(", ")
+                    val suffix = if (meta.isNotBlank()) " ($meta)" else ""
+                    add("Body fat: ${String.format(Locale.US, "%.1f", bf)} %$suffix")
+                }
+                comp.leanBodyMassKg?.let { add("Lean body mass: ${String.format(Locale.US, "%.1f", it)} kg") }
+                comp.fatMassKg?.let { add("Fat mass: ${String.format(Locale.US, "%.1f", it)} kg") }
+                comp.ffmi?.let { ffmi ->
+                    val normPart = comp.normalizedFfmi
+                        ?.takeIf { kotlin.math.abs(it - ffmi) >= 0.05 }
+                        ?.let { " (normalized: ${String.format(Locale.US, "%.1f", it)})" }
+                        .orEmpty()
+                    add("FFMI: ${String.format(Locale.US, "%.1f", ffmi)}$normPart")
+                }
+                comp.waistToHeightRatio?.let { add("Waist-to-height ratio: ${String.format(Locale.US, "%.2f", it)}") }
+                comp.waistToHipRatio?.let { add("Waist-to-hip ratio: ${String.format(Locale.US, "%.2f", it)}") }
+                comp.bmrKcal?.let { kcal ->
+                    val methodLabel = when (comp.bmrMethod) {
+                        BmrMethod.KATCH_MCARDLE -> "Katch-McArdle"
+                        BmrMethod.MIFFLIN_ST_JEOR -> "Mifflin-St Jeor"
+                        null -> ""
+                    }
+                    val suffix = if (methodLabel.isNotBlank()) " ($methodLabel)" else ""
+                    add("BMR: $kcal kcal/day$suffix")
+                }
+                comp.bmi?.let {
+                    val note = if (comp.bmiLikelyOverestimatesFat) {
+                        " (elevated BMI likely reflects muscle mass rather than excess body fat)"
+                    } else {
+                        ""
+                    }
+                    add("BMI: ${String.format(Locale.US, "%.1f", it)}$note")
+                }
                 if (profile.bloodType.isNotBlank()) add("Blood type: ${ContextSecurityPolicy.sanitizeUntrustedText(profile.bloodType).take(16)}")
                 if (profile.allergiesSummary.isNotBlank()) add("Allergies: ${ContextSecurityPolicy.sanitizeUntrustedText(profile.allergiesSummary).take(200)}")
                 if (profile.conditionsSummary.isNotBlank()) add("Conditions: ${ContextSecurityPolicy.sanitizeUntrustedText(profile.conditionsSummary).take(220)}")

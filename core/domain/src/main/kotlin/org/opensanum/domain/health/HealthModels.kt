@@ -40,6 +40,9 @@ data class UserHealthProfile(
     val ageYears: Int? = null,
     val heightCm: Double? = null,
     val weightKg: Double? = null,
+    val waistCm: Double? = null,
+    val neckCm: Double? = null,
+    val hipCm: Double? = null,
     val bloodType: String = "",
     val allergiesSummary: String = "",
     val conditionsSummary: String = "",
@@ -53,6 +56,9 @@ data class UserHealthProfile(
         } else {
             null
         }
+
+    val bodyComposition: BodyCompositionSummary
+        get() = BodyCompositionCalculator.calculate(this)
 }
 
 data class BodySymptomEntry(
