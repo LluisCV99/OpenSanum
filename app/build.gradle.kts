@@ -12,13 +12,13 @@ android {
         ?.trim()
         ?.removePrefix("v")
         ?.ifBlank { null }
-        ?: "1.0.0-rc2"
+        ?: "1.0.0"
 
     defaultConfig {
         applicationId = "org.opensanum.app"
         minSdk = 28
         targetSdk = 36
-        versionCode = 2
+        versionCode = 3
         versionName = releaseVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
