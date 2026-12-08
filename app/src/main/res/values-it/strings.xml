@@ -482,4 +482,14 @@
     <string name="cardio_guide_recovery_title">Recupero, carico e anomalie</string>
     <string name="cardio_guide_recovery_body" formatted="false">• HRV autonoma: confronta la media a 7g con la base a 60g e la stabilità (CV%).\n• ACWR: carico acuto 7g / carico cronico 28g; 0,80–1,30 è l\'intervallo ottimale.\n• Rilevamento anomalie: monitora variazioni simultanee di FC riposo, HRV, temperatura, respirazione e SpO₂.</string>
     <string name="cardio_guide_disclaimer">Gli indici fisiologici derivati sono stime informative basate sui tuoi dati wearable e non costituiscono una diagnosi medica.</string>
+    <string name="wearable_link_folder">Collega cartella backup</string>
+    <string name="wearable_link_folder_hint">Collega la cartella OpenStrap Backups (.db.gz / .db / .json) per sincronizzare automaticamente all\'apertura di OpenSanum.</string>
+    <string name="wearable_folder_linked">Collegata: %1$s</string>
+    <string name="wearable_sync_now">Sincronizza ora</string>
+    <string name="wearable_unlink_folder">Scollega</string>
+    <string name="wearable_sync_up_to_date">Già aggiornato (%1$s)</string>
+    <string name="wearable_sync_empty">Nessun backup OpenStrap o wearable trovato in questa cartella.</string>
+    <string name="health_connect_sync_all">Collega e sincronizza tutto</string>
+    <string name="health_connect_synced_summary">Sincronizzate %1$d letture da Health Connect</string>
+    <string name="health_connect_granted_count">%1$d / %2$d metriche attive (FC riposo, HRV, sonno, SpO₂, VO₂ max, peso…)</string>
 </resources>

@@ -1,9 +1,12 @@
 package org.opensanum.app
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
 import android.hardware.biometrics.BiometricPrompt
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.view.WindowManager
@@ -106,10 +109,12 @@ class MainActivity : ComponentActivity() {
     private var authenticating by mutableStateOf(false)
     private var authenticationFailed by mutableStateOf(false)
     private var authenticationSignal: CancellationSignal? = null
+    private var pendingSharedUri by mutableStateOf<Uri?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        extractSharedUri(intent)?.let { pendingSharedUri = it }
         lockEnabled = container.preferences.biometricLockEnabled
         container.isAppLocked = lockEnabled && !unlocked
         applyScreenPrivacy(container.preferences.screenPrivacyEnabled)
@@ -199,6 +204,8 @@ class MainActivity : ComponentActivity() {
                                 themeMode = themeMode,
                                 lockEnabled = lockEnabled,
                                 screenPrivacyEnabled = screenPrivacy,
+                                pendingSharedUri = pendingSharedUri,
+                                onConsumeSharedUri = { pendingSharedUri = null },
                                 onLocaleChange = {
                                     uiLocale = it
                                     container.preferences.uiLocale = it
@@ -226,6 +233,22 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractSharedUri(intent)?.let { pendingSharedUri = it }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractSharedUri(intent: Intent?): Uri? {
+        if (intent?.action != Intent.ACTION_SEND) return null
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
         }
     }
 
@@ -362,6 +385,8 @@ private fun OpenSanumMainShell(
     themeMode: ThemeMode,
     lockEnabled: Boolean,
     screenPrivacyEnabled: Boolean,
+    pendingSharedUri: Uri?,
+    onConsumeSharedUri: () -> Unit,
     onLocaleChange: (AppLocale) -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
     onToggleBiometricLock: () -> Unit,
@@ -372,6 +397,22 @@ private fun OpenSanumMainShell(
     var viewerRequest by remember { mutableStateOf<Pair<DocumentId, Int>?>(null) }
     var atlasFocusRequest by remember { mutableStateOf<Pair<AnatomicalNodeId, Laterality>?>(null) }
     var assistantDraft by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        runCatching { container.wearableDataImporter.syncLinkedFolder(force = false) }
+        runCatching {
+            if (container.healthConnectImporter.available()) {
+                container.healthConnectImporter.syncAllGranted()
+            }
+        }
+    }
+
+    LaunchedEffect(pendingSharedUri) {
+        val shared = pendingSharedUri ?: return@LaunchedEffect
+        runCatching { container.wearableDataImporter.importUris(listOf(shared)) }
+        onConsumeSharedUri()
+        selectedTab = 2
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),

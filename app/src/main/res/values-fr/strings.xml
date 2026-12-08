@@ -482,4 +482,14 @@
     <string name="cardio_guide_recovery_title">Récupération, charge et anomalies</string>
     <string name="cardio_guide_recovery_body" formatted="false">• VFC autonome : compare la moyenne sur 7j à votre base sur 60j et sa stabilité (CV%).\n• ACWR : charge aiguë 7j / charge chronique 28j ; 0,80–1,30 est la zone optimale.\n• Veille d\'anomalies : détecte les écarts simultanés de FC repos, VFC, température, respiration et SpO₂.</string>
     <string name="cardio_guide_disclaimer">Les indices physiologiques dérivés sont des estimations informatives basées sur vos données et ne constituent pas un diagnostic médical.</string>
+    <string name="wearable_link_folder">Lier dossier de sauvegardes</string>
+    <string name="wearable_link_folder_hint">Liez le dossier OpenStrap Backups (.db.gz / .db / .json) pour synchroniser automatiquement à l\'ouverture d\'OpenSanum.</string>
+    <string name="wearable_folder_linked">Lié : %1$s</string>
+    <string name="wearable_sync_now">Synchroniser</string>
+    <string name="wearable_unlink_folder">Délier</string>
+    <string name="wearable_sync_up_to_date">Déjà à jour (%1$s)</string>
+    <string name="wearable_sync_empty">Aucune sauvegarde OpenStrap ou wearable trouvée dans ce dossier.</string>
+    <string name="health_connect_sync_all">Connecter et tout synchroniser</string>
+    <string name="health_connect_synced_summary">%1$d mesures synchronisées depuis Health Connect</string>
+    <string name="health_connect_granted_count">%1$d / %2$d métriques actives (FC repos, VFC, sommeil, SpO₂, VO₂ max, poids…)</string>
 </resources>

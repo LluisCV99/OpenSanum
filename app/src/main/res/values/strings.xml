@@ -338,7 +338,7 @@
     <string name="atlas_link_docs_dialog_title">Assign documents to this region</string>
     <string name="wearable_format_guide_title">Wearable Export Formats</string>
     <string name="wearable_format_guide_formats_title">Accepted file formats</string>
-    <string name="wearable_format_guide_formats_body">Select one or more .json, .csv, .tsv, .zip, or .noopbak files (up to 64 MB). OpenStrap, Whoop, and Noop exports are detected automatically.</string>
+    <string name="wearable_format_guide_formats_body">Select .db, .db.gz, .json, .csv, .tsv, .zip, or .noopbak files (up to 64 MB), or link your OpenStrap Backups folder for automatic sync. OpenStrap, Whoop, and Noop exports are detected automatically.</string>
     <string name="wearable_format_guide_metrics_title">Recognized metrics</string>
     <string name="wearable_format_guide_metrics_body">• Recovery &amp; Strain: recovery, strain, trimp\n• Heart &amp; Oxygen: hrv/rmssd, resting heart rate, heart rate, spo2, vo2\n• Sleep: sleep duration, sleep performance, sleep efficiency\n• Vitals &amp; Body: skin temp, respiratory rate, calories, steps, weight, height</string>
     <string name="wearable_format_guide_notes_body">High-frequency streams are averaged daily, duplicates are safely skipped, and all data stays 100% local on-device.</string>
@@ -482,4 +482,14 @@
     <string name="cardio_guide_recovery_title">Recovery, load &amp; anomalies</string>
     <string name="cardio_guide_recovery_body" formatted="false">• Autonomic HRV: compares 7d mean against your 60d baseline and stability (CV%).\n• ACWR: 7d acute load / 28d chronic load; 0.80–1.30 is the optimal sweet spot.\n• Anomaly watch: flags simultaneous shifts in RHR, HRV, skin temp, respiratory rate, and SpO₂.</string>
     <string name="cardio_guide_disclaimer">Derived physiological indices are informational estimates based on your wearable data and are not a medical diagnosis.</string>
+    <string name="wearable_link_folder">Link backup folder</string>
+    <string name="wearable_link_folder_hint">Link your OpenStrap Backups folder (.db.gz / .db / .json) to auto-sync whenever you open OpenSanum.</string>
+    <string name="wearable_folder_linked">Linked: %1$s</string>
+    <string name="wearable_sync_now">Sync now</string>
+    <string name="wearable_unlink_folder">Unlink</string>
+    <string name="wearable_sync_up_to_date">Already up to date (%1$s)</string>
+    <string name="wearable_sync_empty">No OpenStrap or wearable backup files found in this folder.</string>
+    <string name="health_connect_sync_all">Connect &amp; sync all</string>
+    <string name="health_connect_synced_summary">Synced %1$d reading(s) from Health Connect</string>
+    <string name="health_connect_granted_count">%1$d / %2$d metrics active (RHR, HRV, sleep, SpO₂, VO₂ max, weight…)</string>
 </resources>

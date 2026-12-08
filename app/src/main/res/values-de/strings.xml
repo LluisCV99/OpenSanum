@@ -482,4 +482,14 @@
     <string name="cardio_guide_recovery_title">Erholung, Belastung &amp; Anomalien</string>
     <string name="cardio_guide_recovery_body" formatted="false">• Autonome HRV: vergleicht den 7T-Schnitt mit der 60T-Basislinie und Stabilität (CV%).\n• ACWR: 7T akute Last / 28T chronische Last; 0,80–1,30 ist optimal.\n• Anomalie-Wächter: erkennt gleichzeitige Verschiebungen bei Ruhe-HF, HRV, Hauttemp., Atemfrequenz und SpO₂.</string>
     <string name="cardio_guide_disclaimer">Abgeleitete physiologische Indizes sind informative Schätzungen auf Basis Ihrer Wearable-Daten und keine medizinische Diagnose.</string>
+    <string name="wearable_link_folder">Backup-Ordner verknüpfen</string>
+    <string name="wearable_link_folder_hint">Verknüpfen Sie den Ordner OpenStrap Backups (.db.gz / .db / .json) für automatische Synchronisierung beim Öffnen.</string>
+    <string name="wearable_folder_linked">Verknüpft: %1$s</string>
+    <string name="wearable_sync_now">Jetzt synchronisieren</string>
+    <string name="wearable_unlink_folder">Trennen</string>
+    <string name="wearable_sync_up_to_date">Bereits aktuell (%1$s)</string>
+    <string name="wearable_sync_empty">Keine OpenStrap- oder Wearable-Backups in diesem Ordner gefunden.</string>
+    <string name="health_connect_sync_all">Verbinden &amp; alles synchronisieren</string>
+    <string name="health_connect_synced_summary">%1$d Messwerte aus Health Connect synchronisiert</string>
+    <string name="health_connect_granted_count">%1$d / %2$d Metriken aktiv (Ruhe-HF, HRV, Schlaf, SpO₂, VO₂ max, Gewicht…)</string>
 </resources>

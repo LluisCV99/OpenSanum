@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Analytics
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Biotech
 import androidx.compose.material.icons.rounded.Bloodtype
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -52,13 +53,16 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Straighten
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Watch
@@ -171,6 +175,10 @@ internal fun HealthScreen(
     var showCardioGuideSheet by remember { mutableStateOf(false) }
     var activeBodyRegion by remember { mutableStateOf<BodyRegion?>(null) }
     var wearableBusy by remember { mutableStateOf(false) }
+    var linkedFolderLabel by remember { mutableStateOf(container.wearableDataImporter.linkedFolderLabel()) }
+    var lastFolderSyncAt by remember { mutableStateOf(container.wearableDataImporter.lastSyncedAt()) }
+    var hcGrantedCount by remember { mutableIntStateOf(0) }
+    var hcBusy by remember { mutableStateOf(false) }
     var showWearableFormatSheet by remember { mutableStateOf(false) }
     var selectedTimeRangeDays by remember { mutableStateOf<Int?>(30) }
     var selectedSourceFilter by remember { mutableStateOf("all") }
@@ -198,19 +206,64 @@ internal fun HealthScreen(
         }
     }
 
-    LaunchedEffect(Unit) { reload() }
-
     val healthAvailable = remember { container.healthConnectImporter.available() }
-    var requestedMetric by remember { mutableStateOf<HealthConnectImporter.Metric?>(null) }
+
+    LaunchedEffect(Unit) {
+        if (linkedFolderLabel != null) {
+            runCatching { container.wearableDataImporter.syncLinkedFolder(force = false) }
+            lastFolderSyncAt = container.wearableDataImporter.lastSyncedAt()
+        }
+        if (healthAvailable) {
+            hcGrantedCount = runCatching { container.healthConnectImporter.grantedMetricsCount() }.getOrDefault(0)
+            if (hcGrantedCount > 0) {
+                runCatching { container.healthConnectImporter.syncAllGranted() }
+            }
+        }
+        reload()
+    }
+
     val healthPermissions = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
     ) { granted ->
-        val metric = requestedMetric
-        requestedMetric = null
-        if (metric != null && metric.permission in granted) {
-            scope.launch {
-                runCatching { container.healthConnectImporter.import(metric) }
+        scope.launch {
+            hcBusy = true
+            hcGrantedCount = runCatching { container.healthConnectImporter.grantedMetricsCount() }.getOrDefault(0)
+            if (granted.isNotEmpty() || hcGrantedCount > 0) {
+                val synced = runCatching { container.healthConnectImporter.syncAllGranted() }.getOrDefault(0)
                 reload()
+                if (synced > 0) {
+                    snackbarHostState.showSnackbar(
+                        context.getString(R.string.health_connect_synced_summary, synced),
+                    )
+                }
+            }
+            hcBusy = false
+        }
+    }
+
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri ->
+        if (treeUri != null) {
+            scope.launch {
+                wearableBusy = true
+                runCatching {
+                    val label = container.wearableDataImporter.linkBackupFolder(treeUri)
+                    linkedFolderLabel = label
+                    val res = container.wearableDataImporter.syncLinkedFolder(force = true)
+                    lastFolderSyncAt = container.wearableDataImporter.lastSyncedAt()
+                    reload()
+                    if (res.importedCount > 0) {
+                        snackbarHostState.showSnackbar(
+                            context.getString(R.string.wearable_imported_summary, res.importedCount, res.vendorName),
+                        )
+                    } else if (res.fileName == null) {
+                        snackbarHostState.showSnackbar(context.getString(R.string.wearable_sync_empty))
+                    } else {
+                        snackbarHostState.showSnackbar(wearableEmptyMsg)
+                    }
+                }.onFailure { err ->
+                    snackbarHostState.showSnackbar(err.localizedMessage?.take(120) ?: importErrorMsg)
+                }
+                wearableBusy = false
             }
         }
     }
@@ -1488,24 +1541,46 @@ internal fun HealthScreen(
                                                 )
                                             }
                                         }
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                                        ) {
-                                            HealthConnectImporter.Metric.entries.forEach { metric ->
-                                                val lbl = when (metric) {
-                                                    HealthConnectImporter.Metric.WEIGHT -> R.string.import_weight
-                                                    HealthConnectImporter.Metric.HEIGHT -> R.string.import_height
-                                                    HealthConnectImporter.Metric.STEPS -> R.string.import_steps
+                                        if (hcGrantedCount > 0) {
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.health_connect_granted_count,
+                                                    hcGrantedCount,
+                                                    HealthConnectImporter.Metric.entries.size,
+                                                ),
+                                                style = MaterialTheme.typography.labelSmall.mono(),
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                        if (hcBusy) {
+                                            LinearProgressIndicator(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(CircleShape),
+                                            )
+                                        }
+                                        FilledTonalButton(
+                                            enabled = !hcBusy,
+                                            shape = CircleShape,
+                                            onClick = {
+                                                if (hcGrantedCount == HealthConnectImporter.Metric.entries.size) {
+                                                    scope.launch {
+                                                        hcBusy = true
+                                                        val synced = runCatching { container.healthConnectImporter.syncAllGranted() }.getOrDefault(0)
+                                                        reload()
+                                                        snackbarHostState.showSnackbar(
+                                                            context.getString(R.string.health_connect_synced_summary, synced),
+                                                        )
+                                                        hcBusy = false
+                                                    }
+                                                } else {
+                                                    healthPermissions.launch(container.healthConnectImporter.allPermissions)
                                                 }
-                                                FilledTonalButton(
-                                                    shape = CircleShape,
-                                                    onClick = {
-                                                        requestedMetric = metric
-                                                        healthPermissions.launch(setOf(metric.permission))
-                                                    },
-                                                ) { Text(stringResource(lbl), style = MaterialTheme.typography.labelMedium) }
-                                            }
+                                            },
+                                        ) {
+                                            Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(stringResource(R.string.health_connect_sync_all), style = MaterialTheme.typography.labelMedium)
                                         }
                                         if (observations.any { it.source.startsWith("health-connect:") }) {
                                             TextButton(
@@ -1583,11 +1658,89 @@ internal fun HealthScreen(
                                                 .clip(CircleShape),
                                         )
                                     }
+                                    if (linkedFolderLabel != null) {
+                                        val syncTimeStr = if (lastFolderSyncAt > 0L) {
+                                            " · ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(lastFolderSyncAt))}"
+                                        } else {
+                                            ""
+                                        }
+                                        Text(
+                                            text = "${stringResource(R.string.wearable_folder_linked, linkedFolderLabel!!)}$syncTimeStr",
+                                            style = MaterialTheme.typography.labelSmall.mono(),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    } else {
+                                        Text(
+                                            text = stringResource(R.string.wearable_link_folder_hint),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                     FlowRow(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
-                                        FilledTonalButton(
+                                        if (linkedFolderLabel != null) {
+                                            FilledTonalButton(
+                                                enabled = !wearableBusy,
+                                                shape = CircleShape,
+                                                onClick = {
+                                                    scope.launch {
+                                                        wearableBusy = true
+                                                        runCatching { container.wearableDataImporter.syncLinkedFolder(force = true) }
+                                                            .onSuccess { res ->
+                                                                lastFolderSyncAt = container.wearableDataImporter.lastSyncedAt()
+                                                                reload()
+                                                                val msg = when {
+                                                                    res.importedCount > 0 -> context.getString(
+                                                                        R.string.wearable_imported_summary,
+                                                                        res.importedCount,
+                                                                        res.vendorName,
+                                                                    )
+                                                                    res.fileName != null -> context.getString(
+                                                                        R.string.wearable_sync_up_to_date,
+                                                                        res.fileName,
+                                                                    )
+                                                                    else -> context.getString(R.string.wearable_sync_empty)
+                                                                }
+                                                                snackbarHostState.showSnackbar(msg)
+                                                            }
+                                                            .onFailure { err ->
+                                                                snackbarHostState.showSnackbar(err.localizedMessage?.take(120) ?: importErrorMsg)
+                                                            }
+                                                        wearableBusy = false
+                                                    }
+                                                },
+                                            ) {
+                                                Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(stringResource(R.string.wearable_sync_now), style = MaterialTheme.typography.labelMedium)
+                                            }
+                                            OutlinedButton(
+                                                enabled = !wearableBusy,
+                                                shape = CircleShape,
+                                                onClick = {
+                                                    container.wearableDataImporter.unlinkBackupFolder()
+                                                    linkedFolderLabel = null
+                                                    lastFolderSyncAt = 0L
+                                                },
+                                            ) {
+                                                Icon(Icons.Rounded.LinkOff, contentDescription = null, modifier = Modifier.size(15.dp))
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(stringResource(R.string.wearable_unlink_folder), style = MaterialTheme.typography.labelMedium)
+                                            }
+                                        } else {
+                                            FilledTonalButton(
+                                                enabled = !wearableBusy,
+                                                shape = CircleShape,
+                                                onClick = { folderPicker.launch(null) },
+                                            ) {
+                                                Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(stringResource(R.string.wearable_link_folder), style = MaterialTheme.typography.labelMedium)
+                                            }
+                                        }
+                                        OutlinedButton(
                                             enabled = !wearableBusy,
                                             shape = CircleShape,
                                             onClick = { wearablePicker.launch(arrayOf("*/*")) },
@@ -1599,7 +1752,7 @@ internal fun HealthScreen(
                                                 shape = CircleShape,
                                                 onClick = { onAskAssistant(wearableAskPrompt) },
                                             ) {
-                                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
+                                                Icon(Icons.Rounded.Biotech, contentDescription = null, modifier = Modifier.size(15.dp))
                                                 Spacer(Modifier.width(6.dp))
                                                 Text(stringResource(R.string.wearable_ask_ai), style = MaterialTheme.typography.labelMedium)
                                             }
