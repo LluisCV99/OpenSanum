@@ -113,6 +113,8 @@ import androidx.health.connect.client.PermissionController
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.opensanum.app.OpenSanumContainer
 import org.opensanum.app.R
@@ -202,13 +204,20 @@ internal fun HealthScreen(
     var memCategory by remember { mutableStateOf("context") }
     var memContent by remember { mutableStateOf("") }
 
-    suspend fun reload() {
-        observations = container.healthRepo.listObservations()
-        medications = container.healthRepo.listMedications()
-        memoryItems = container.healthRepo.listMemoryItems(onlyEnabled = false)
-        proposals = container.healthRepo.listPendingProposals(System.currentTimeMillis())
-        profile = container.healthRepo.getHealthProfile()
-        bodySymptoms = container.healthRepo.listBodySymptoms()
+    suspend fun reload() = coroutineScope {
+        val obsDeferred = async { container.healthRepo.listObservations() }
+        val medsDeferred = async { container.healthRepo.listMedications() }
+        val memDeferred = async { container.healthRepo.listMemoryItems(onlyEnabled = false) }
+        val propDeferred = async { container.healthRepo.listPendingProposals(System.currentTimeMillis()) }
+        val profDeferred = async { container.healthRepo.getHealthProfile() }
+        val sympDeferred = async { container.healthRepo.listBodySymptoms() }
+
+        observations = obsDeferred.await()
+        medications = medsDeferred.await()
+        memoryItems = memDeferred.await()
+        proposals = propDeferred.await()
+        profile = profDeferred.await()
+        bodySymptoms = sympDeferred.await()
         if (selectedChartLabel == null) {
             selectedChartLabel = observations.firstOrNull { it.numericValue != null }?.label
         }
@@ -217,17 +226,22 @@ internal fun HealthScreen(
     val healthAvailable = remember { container.healthConnectImporter.available() }
 
     LaunchedEffect(Unit) {
+        reload()
+        var imported = 0
         if (linkedFolderLabel != null) {
-            runCatching { container.wearableDataImporter.syncLinkedFolder(force = false) }
+            val res = runCatching { container.wearableDataImporter.syncLinkedFolder(force = false) }.getOrNull()
             lastFolderSyncAt = container.wearableDataImporter.lastSyncedAt()
+            if (res != null && res.importedCount > 0) imported += res.importedCount
         }
         if (healthAvailable) {
             hcGrantedCount = runCatching { container.healthConnectImporter.grantedMetricsCount() }.getOrDefault(0)
             if (hcGrantedCount > 0) {
-                runCatching { container.healthConnectImporter.syncAllGranted() }
+                imported += runCatching { container.healthConnectImporter.syncAllGranted(force = false) }.getOrDefault(0)
             }
         }
-        reload()
+        if (imported > 0) {
+            reload()
+        }
     }
 
     val healthPermissions = rememberLauncherForActivityResult(
@@ -237,7 +251,7 @@ internal fun HealthScreen(
             hcBusy = true
             hcGrantedCount = runCatching { container.healthConnectImporter.grantedMetricsCount() }.getOrDefault(0)
             if (granted.isNotEmpty() || hcGrantedCount > 0) {
-                val synced = runCatching { container.healthConnectImporter.syncAllGranted() }.getOrDefault(0)
+                val synced = runCatching { container.healthConnectImporter.syncAllGranted(force = true) }.getOrDefault(0)
                 reload()
                 if (synced > 0) {
                     snackbarHostState.showSnackbar(
@@ -2031,7 +2045,7 @@ internal fun HealthScreen(
                                                 if (hcGrantedCount == HealthConnectImporter.Metric.entries.size) {
                                                     scope.launch {
                                                         hcBusy = true
-                                                        val synced = runCatching { container.healthConnectImporter.syncAllGranted() }.getOrDefault(0)
+                                                        val synced = runCatching { container.healthConnectImporter.syncAllGranted(force = true) }.getOrDefault(0)
                                                         reload()
                                                         snackbarHostState.showSnackbar(
                                                             context.getString(R.string.health_connect_synced_summary, synced),

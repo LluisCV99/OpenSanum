@@ -44,7 +44,7 @@ internal class OpenSanumContainer(application: Application) {
     val healthRepo = SqlHealthRepository(database)
     val anatomyRepo = SqlAnatomyRepository(database)
     val documentStorage = AndroidDocumentStorage(application, documentRepo)
-    val healthConnectImporter = HealthConnectImporter(application, healthRepo)
+    val healthConnectImporter = HealthConnectImporter(application, healthRepo, preferences)
     val wearableDataImporter = WearableDataImporter(application, healthRepo, preferences)
 
     val modelRepository = AndroidModelRepository(application, diagnostics)

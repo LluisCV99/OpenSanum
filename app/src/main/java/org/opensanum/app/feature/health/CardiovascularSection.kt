@@ -46,8 +46,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -98,8 +101,14 @@ internal fun CardiovascularDashboardCard(
     onExplainTopic: (HealthMetricTopic) -> Unit,
     onAskAssistant: (String) -> Unit,
 ) {
-    val summary = remember(profile, observations) {
-        CardiovascularAnalyticsCalculator.calculate(profile, observations)
+    val summary by produceState(
+        initialValue = CardiovascularSummary(),
+        key1 = profile,
+        key2 = observations,
+    ) {
+        value = withContext(Dispatchers.Default) {
+            CardiovascularAnalyticsCalculator.calculate(profile, observations)
+        }
     }
     val haptic = LocalHapticFeedback.current
     val askPrompt = stringResource(R.string.cardio_ask_ai_prompt)

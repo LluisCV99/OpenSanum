@@ -21,10 +21,15 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.UUID
 import kotlin.reflect.KClass
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.opensanum.app.infrastructure.preferences.AppPreferences
 import org.opensanum.domain.common.ObservationId
 import org.opensanum.domain.health.HealthObservation
 import org.opensanum.domain.health.HealthRepository
@@ -33,6 +38,7 @@ import org.opensanum.domain.health.VerificationStatus
 internal class HealthConnectImporter(
     private val context: Context,
     private val healthRepository: HealthRepository,
+    private val preferences: AppPreferences,
 ) {
     enum class Metric(
         val record: KClass<out Record>,
@@ -68,8 +74,12 @@ internal class HealthConnectImporter(
         return Metric.entries.count { it.permission in granted }
     }
 
-    suspend fun syncAllGranted(): Int {
-        if (!available()) return 0
+    suspend fun syncAllGranted(force: Boolean = false): Int = withContext(Dispatchers.IO) {
+        if (!available()) return@withContext 0
+        val nowMs = System.currentTimeMillis()
+        if (!force && nowMs - preferences.healthConnectLastSyncedAt < AUTO_SYNC_COOLDOWN_MS) {
+            return@withContext 0
+        }
         val client = HealthConnectClient.getOrCreate(context)
         val granted = runCatching { client.permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
         var total = 0
@@ -78,7 +88,8 @@ internal class HealthConnectImporter(
                 total += runCatching { import(metric) }.getOrDefault(0)
             }
         }
-        return total
+        preferences.healthConnectLastSyncedAt = System.currentTimeMillis()
+        total
     }
 
     suspend fun import(metric: Metric): Int {
@@ -162,15 +173,21 @@ internal class HealthConnectImporter(
                 )
             }
 
-            Metric.ENERGY_BURNED -> readAll(client, TotalCaloriesBurnedRecord::class, window) { entry ->
-                val kcal = entry.energy.inKilocalories
-                observation(
+            Metric.ENERGY_BURNED -> {
+                val zone = ZoneId.systemDefault()
+                val raw = readAll(client, TotalCaloriesBurnedRecord::class, window) { entry ->
+                    Triple(
+                        entry.metadata.dataOrigin.packageName,
+                        entry.endTime,
+                        entry.energy.inKilocalories,
+                    )
+                }
+                aggregateDailyTotals(
                     metric = metric,
-                    id = entry.metadata.id,
-                    origin = entry.metadata.dataOrigin.packageName,
-                    rawValue = Math.round(kcal).toString(),
-                    numeric = BigDecimal.valueOf(kcal).setScale(0, RoundingMode.HALF_UP),
-                    at = entry.endTime,
+                    entries = raw,
+                    zone = zone,
+                    formatValue = { total -> Math.round(total).toString() },
+                    toNumeric = { total -> BigDecimal.valueOf(total).setScale(0, RoundingMode.HALF_UP) },
                 )
             }
 
@@ -213,14 +230,21 @@ internal class HealthConnectImporter(
                 )
             }
 
-            Metric.STEPS -> readAll(client, StepsRecord::class, window) { entry ->
-                observation(
+            Metric.STEPS -> {
+                val zone = ZoneId.systemDefault()
+                val raw = readAll(client, StepsRecord::class, window) { entry ->
+                    Triple(
+                        entry.metadata.dataOrigin.packageName,
+                        entry.endTime,
+                        entry.count.toDouble(),
+                    )
+                }
+                aggregateDailyTotals(
                     metric = metric,
-                    id = entry.metadata.id,
-                    origin = entry.metadata.dataOrigin.packageName,
-                    rawValue = entry.count.toString(),
-                    numeric = BigDecimal.valueOf(entry.count),
-                    at = entry.endTime,
+                    entries = raw,
+                    zone = zone,
+                    formatValue = { total -> Math.round(total).toString() },
+                    toNumeric = { total -> BigDecimal.valueOf(Math.round(total)) },
                 )
             }
         }
@@ -247,12 +271,12 @@ internal class HealthConnectImporter(
     suspend fun removeImportedRecords(): Int =
         healthRepository.deleteImportedBySourcePrefix("health-connect:")
 
-    private suspend fun <T : Record> readAll(
+    private suspend fun <T : Record, R> readAll(
         client: HealthConnectClient,
         type: KClass<T>,
         window: TimeRangeFilter,
-        map: (T) -> HealthObservation,
-    ): List<HealthObservation> = buildList {
+        map: (T) -> R,
+    ): List<R> = buildList {
         var next: String? = null
         val tokens = mutableSetOf<String>()
         do {
@@ -287,8 +311,46 @@ internal class HealthConnectImporter(
         )
     }
 
+    private fun aggregateDailyTotals(
+        metric: Metric,
+        entries: List<Triple<String, Instant, Double>>,
+        zone: ZoneId,
+        formatValue: (Double) -> String,
+        toNumeric: (Double) -> BigDecimal,
+    ): List<HealthObservation> {
+        if (entries.isEmpty()) return emptyList()
+        val grouped = linkedMapOf<Pair<String, LocalDate>, Pair<Double, Instant>>()
+        for ((origin, at, value) in entries) {
+            if (!value.isFinite() || value <= 0.0) continue
+            val day = at.atZone(zone).toLocalDate()
+            val key = origin to day
+            val prev = grouped[key]
+            grouped[key] = if (prev == null) {
+                value to at
+            } else {
+                (prev.first + value) to if (at.isAfter(prev.second)) at else prev.second
+            }
+        }
+        return grouped.map { (key, acc) ->
+            val (origin, day) = key
+            val (total, latestAt) = acc
+            observation(
+                metric = metric,
+                id = day.toString(),
+                origin = origin,
+                rawValue = formatValue(total),
+                numeric = toNumeric(total),
+                at = latestAt,
+            )
+        }
+    }
+
     private fun formatOneDecimal(value: Double): String {
         val str = String.format(Locale.US, "%.1f", value)
         return if (str.endsWith(".0")) str.dropLast(2) else str
+    }
+
+    private companion object {
+        const val AUTO_SYNC_COOLDOWN_MS = 15L * 60_000L
     }
 }

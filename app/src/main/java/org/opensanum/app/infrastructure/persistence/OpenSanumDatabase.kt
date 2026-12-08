@@ -141,6 +141,7 @@ internal class OpenSanumDatabase(private val context: Context) :
             )""",
         )
         db.execSQL("CREATE INDEX idx_obs_label_time ON health_observations(label, observed_at DESC)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_obs_time ON health_observations(observed_at DESC, id DESC)")
 
         db.execSQL(
             """CREATE TABLE medications (
@@ -361,6 +362,10 @@ internal class OpenSanumDatabase(private val context: Context) :
             addColumnIfMissing(db, "health_profile", "ref_baseline_est_pct", "REAL")
             addColumnIfMissing(db, "health_profile", "preferred_bf_method", "TEXT NOT NULL DEFAULT 'AUTO'")
         }
+        if (oldVersion < 6) {
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_obs_time ON health_observations(observed_at DESC, id DESC)")
+            db.execSQL("DELETE FROM health_observations WHERE source LIKE 'health-connect:%' AND code IN ('steps', 'energy_burned')")
+        }
     }
 
     fun getLocalRevision(): Long = readableDatabase.rawQuery(
@@ -534,6 +539,6 @@ internal class OpenSanumDatabase(private val context: Context) :
 
     companion object {
         const val DB_NAME = "opensanum.db"
-        const val DB_VERSION = 5
+        const val DB_VERSION = 6
     }
 }

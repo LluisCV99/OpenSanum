@@ -88,4 +88,8 @@ internal class AppPreferences(context: Context) {
     var wearableSyncLastSyncedAt: Long
         get() = prefs.getLong("wearable_sync_last_synced_at", 0L)
         set(value) = prefs.edit().putLong("wearable_sync_last_synced_at", value).apply()
+
+    var healthConnectLastSyncedAt: Long
+        get() = prefs.getLong("health_connect_last_synced_at", 0L)
+        set(value) = prefs.edit().putLong("health_connect_last_synced_at", value).apply()
 }

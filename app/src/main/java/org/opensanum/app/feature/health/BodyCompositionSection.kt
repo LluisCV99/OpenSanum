@@ -39,8 +39,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -82,8 +85,14 @@ internal fun BodyCompositionCard(
     onExplainTopic: (HealthMetricTopic) -> Unit,
     onAskAssistant: (String) -> Unit,
 ) {
-    val summary = remember(profile, observations) {
-        BodyCompositionCalculator.calculate(profile, observations)
+    val summary by produceState(
+        initialValue = remember(profile) { profile.bodyComposition },
+        key1 = profile,
+        key2 = observations,
+    ) {
+        value = withContext(Dispatchers.Default) {
+            BodyCompositionCalculator.calculate(profile, observations)
+        }
     }
     val askPrompt = stringResource(R.string.body_comp_ask_ai_prompt)
     var showMethodsBreakdown by remember { mutableStateOf(false) }
@@ -513,8 +522,14 @@ internal fun BodyCompositionLivePreview(
     profile: UserHealthProfile,
     observations: List<HealthObservation> = emptyList(),
 ) {
-    val summary = remember(profile, observations) {
-        BodyCompositionCalculator.calculate(profile, observations)
+    val summary by produceState(
+        initialValue = remember(profile) { profile.bodyComposition },
+        key1 = profile,
+        key2 = observations,
+    ) {
+        value = withContext(Dispatchers.Default) {
+            BodyCompositionCalculator.calculate(profile, observations)
+        }
     }
     if (!summary.hasAnyMetric) return
 
@@ -579,28 +594,25 @@ private fun BodyFatRangeBar(
     } else {
         listOf(6f, 14f, 18f, 25f)
     }
-    val success = OpenSanumTheme.colors.success
-    val primary = MaterialTheme.colorScheme.primary
-    val error = MaterialTheme.colorScheme.error
     val markerColor = MaterialTheme.colorScheme.onSurface
     val surfaceColor = MaterialTheme.colorScheme.surface
 
     val segmentColors = listOf(
-        primary.copy(alpha = 0.45f),
-        success.copy(alpha = 0.70f),
-        success.copy(alpha = 0.45f),
-        primary.copy(alpha = 0.55f),
-        error.copy(alpha = 0.65f),
+        Color(0xFF38BDF8), // Essential: sky blue
+        Color(0xFF10B981), // Athletic: emerald
+        Color(0xFF2DD4BF), // Fitness: vivid mint/teal
+        Color(0xFFF59E0B), // Acceptable: warm amber gold
+        Color(0xFFEF4444), // High: coral red
     )
 
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(14.dp),
+            .height(18.dp),
     ) {
-        val barHeight = 6.dp.toPx()
+        val barHeight = 8.dp.toPx()
         val top = (size.height - barHeight) / 2f
-        val gap = 2.dp.toPx()
+        val gap = 2.5.dp.toPx()
         val totalSpan = maxScale - minScale
         val boundaries = listOf(minScale) + cuts + listOf(maxScale)
 
@@ -621,8 +633,8 @@ private fun BodyFatRangeBar(
         val markerFrac = ((bodyFatPercent.toFloat() - minScale) / totalSpan).coerceIn(0.02f, 0.98f)
         val cx = markerFrac * size.width
         val cy = size.height / 2f
-        drawCircle(color = surfaceColor, radius = 6.dp.toPx(), center = Offset(cx, cy))
-        drawCircle(color = markerColor, radius = 4.dp.toPx(), center = Offset(cx, cy))
+        drawCircle(color = surfaceColor, radius = 7.dp.toPx(), center = Offset(cx, cy))
+        drawCircle(color = markerColor, radius = 4.5.dp.toPx(), center = Offset(cx, cy))
     }
 }
 
