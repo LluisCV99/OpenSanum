@@ -446,6 +446,9 @@
     <string name="cardio_zone_5_name">Pic VO₂</string>
     <string name="cardio_zone_5_desc">Intervalles de puissance aérobie maximale ; à utiliser avec récupération complète.</string>
     <string name="cardio_zones_need_data">Ajoutez votre âge dans le profil et la FC au repos pour calculer vos zones Karvonen.</string>
+    <string name="cardio_zones_need_rhr">FC max calculée à partir de votre âge. Ajoutez votre FC au repos (wearable ou manuel) pour débloquer les zones Karvonen.</string>
+    <string name="cardio_zones_need_age">Ajoutez votre âge dans le profil pour calculer la FC max et les zones Karvonen.</string>
+    <string name="cardio_zones_log_rhr">Noter FC repos</string>
     <string name="cardio_autonomic_title">Ligne de base VFC autonome</string>
     <string name="cardio_autonomic_primed">Optimal</string>
     <string name="cardio_autonomic_balanced">Équilibré</string>

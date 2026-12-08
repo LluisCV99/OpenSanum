@@ -446,6 +446,9 @@
     <string name="cardio_zone_5_name">VO₂-Spitze</string>
     <string name="cardio_zone_5_desc">Maximale aerobe Intervalle; sparsam und mit voller Erholung einsetzen.</string>
     <string name="cardio_zones_need_data">Alter im Profil und Ruhe-HF-Daten ergänzen, um persönliche Karvonen-Zonen zu berechnen.</string>
+    <string name="cardio_zones_need_rhr">HF max aus Ihrem Alter berechnet. Ergänzen Sie die Ruhe-HF (Wearable oder manuell) für persönliche Karvonen-Zonen.</string>
+    <string name="cardio_zones_need_age">Ergänzen Sie Ihr Alter im Profil, um HF max und Karvonen-Zonen zu berechnen.</string>
+    <string name="cardio_zones_log_rhr">Ruhe-HF eintragen</string>
     <string name="cardio_autonomic_title">Autonome HRV-Basislinie</string>
     <string name="cardio_autonomic_primed">Bereit</string>
     <string name="cardio_autonomic_balanced">Ausgeglichen</string>

@@ -137,9 +137,12 @@ object CardiovascularAnalyticsCalculator {
         observations: List<HealthObservation>,
     ): CardiovascularSummary {
         val rhrSeries = extractSeries(observations, 30.0..130.0) { code, label ->
-            code == "resting_heart_rate" || code == "rhr" ||
-                "resting heart" in label || "rhr" == label ||
-                "fc repos" in label || "fc repòs" in label
+            code == "resting_heart_rate" || code == "rhr" || code == "resting_hr" ||
+                "resting heart" in label || "resting hr" in label || "resting_hr" in label ||
+                label in setOf("rhr", "rhr_bpm", "resting_bpm") ||
+                "fc repos" in label || "fc repòs" in label || "fc reposo" in label ||
+                "pols repos" in label || "pols repòs" in label || "pulso reposo" in label ||
+                "ruhepuls" in label || "ruhe-hf" in label || "fc au repos" in label
         }
         val hrvSeries = extractSeries(observations, 5.0..300.0) { code, label ->
             code == "hrv" || code == "rmssd" ||

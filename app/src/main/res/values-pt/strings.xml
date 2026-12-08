@@ -446,6 +446,9 @@
     <string name="cardio_zone_5_name">Pico VO₂</string>
     <string name="cardio_zone_5_desc">Intervalos de potência aeróbica máxima; usar com moderação e recuperação total.</string>
     <string name="cardio_zones_need_data">Adicione a sua idade no perfil e dados de FC em repouso para calcular as zonas Karvonen.</string>
+    <string name="cardio_zones_need_rhr">FC máx calculada a partir da sua idade. Adicione a FC em repouso (wearable ou manual) para calcular as zonas Karvonen.</string>
+    <string name="cardio_zones_need_age">Adicione a sua idade no perfil para calcular a FC máx e as zonas Karvonen.</string>
+    <string name="cardio_zones_log_rhr">Registar FC repouso</string>
     <string name="cardio_autonomic_title">Linha de base HRV autonómica</string>
     <string name="cardio_autonomic_primed">Ótimo</string>
     <string name="cardio_autonomic_balanced">Equilibrado</string>

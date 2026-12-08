@@ -1104,54 +1104,6 @@ internal fun HealthScreen(
                                         )
                                     }
 
-                                    OpenSanumHairlineDivider(insetStart = 0.dp)
-
-                                    FlowRow(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            FilledTonalButton(
-                                                enabled = !wearableBusy,
-                                                shape = CircleShape,
-                                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                                                onClick = { wearablePicker.launch(arrayOf("*/*")) },
-                                            ) {
-                                                Icon(Icons.Rounded.Watch, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                Spacer(Modifier.width(6.dp))
-                                                Text(stringResource(R.string.import_wearable_data), style = MaterialTheme.typography.labelMedium)
-                                            }
-                                            IconButton(
-                                                onClick = { showWearableFormatSheet = true },
-                                                modifier = Modifier.size(34.dp),
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Info,
-                                                    contentDescription = stringResource(R.string.wearable_info_cd),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                            }
-                                        }
-                                        if (healthAvailable) {
-                                            listOf(
-                                                HealthConnectImporter.Metric.WEIGHT to R.string.import_weight,
-                                                HealthConnectImporter.Metric.HEIGHT to R.string.import_height,
-                                            ).forEach { (metric, lblRes) ->
-                                                FilledTonalButton(
-                                                    shape = CircleShape,
-                                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                                                    onClick = {
-                                                        requestedMetric = metric
-                                                        healthPermissions.launch(setOf(metric.permission))
-                                                    },
-                                                ) { Text(stringResource(lblRes), style = MaterialTheme.typography.labelMedium) }
-                                            }
-                                        }
-                                    }
                                     val wearableObs = observations.filter { it.source.startsWith("wearable:") }
                                     if (wearableObs.isNotEmpty()) {
                                         val vendorsLabel = wearableObs.map { sourceDisplayLabel(it.source) }.distinct().joinToString(" · ")
@@ -1270,6 +1222,14 @@ internal fun HealthScreen(
                                 profile = profile,
                                 observations = observations,
                                 onImportWearable = { wearablePicker.launch(arrayOf("*/*")) },
+                                onEditProfile = { showEditProfileSheet = true },
+                                onLogRestingHr = {
+                                    obsLabel = "Resting Heart Rate"
+                                    obsUnit = "bpm"
+                                    obsValue = ""
+                                    tab = 1
+                                    showAddSheet = true
+                                },
                                 onOpenMetricChart = { targetLabel ->
                                     selectedSourceFilter = "all"
                                     selectedMetricFilter = null

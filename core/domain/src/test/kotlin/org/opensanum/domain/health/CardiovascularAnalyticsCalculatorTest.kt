@@ -146,6 +146,24 @@ class CardiovascularAnalyticsCalculatorTest {
     }
 
     @Test
+    fun recognizesRhrVariantsAndPopulatesMaxHrWithoutRhr() {
+        val ageOnly = CardiovascularAnalyticsCalculator.calculate(
+            UserHealthProfile(ageYears = 30),
+            emptyList(),
+        )
+        assertEquals(187, ageOnly.maxHrBpm)
+        assertNull(ageOnly.restingHrBpm)
+        assertTrue(ageOnly.karvonenZones.isEmpty())
+
+        val localizedRhr = CardiovascularAnalyticsCalculator.calculate(
+            UserHealthProfile(ageYears = 30),
+            listOf(obs("custom", "Pols repòs", 56.0, 0, "bpm")),
+        )
+        assertEquals(56.0, localizedRhr.restingHrBpm!!, 0.1)
+        assertEquals(5, localizedRhr.karvonenZones.size)
+    }
+
+    @Test
     fun handlesEmptyObservationsSafely() {
         val summary = CardiovascularAnalyticsCalculator.calculate(UserHealthProfile(), emptyList())
         assertFalse(summary.hasAnyMetric)

@@ -95,6 +95,8 @@ internal fun CardiovascularDashboardCard(
     profile: UserHealthProfile,
     observations: List<HealthObservation>,
     onImportWearable: () -> Unit,
+    onEditProfile: () -> Unit,
+    onLogRestingHr: () -> Unit,
     onOpenMetricChart: (String?) -> Unit,
     onAskAssistant: (String) -> Unit,
 ) {
@@ -184,7 +186,11 @@ internal fun CardiovascularDashboardCard(
                         summary = summary,
                         onOpenMetricChart = onOpenMetricChart,
                     )
-                    1 -> CardioZonesTab(summary = summary)
+                    1 -> CardioZonesTab(
+                        summary = summary,
+                        onEditProfile = onEditProfile,
+                        onLogRestingHr = onLogRestingHr,
+                    )
                     else -> CardioRecoveryTab(
                         summary = summary,
                         onOpenMetricChart = onOpenMetricChart,
@@ -343,64 +349,92 @@ private fun CardioOverviewTab(
 }
 
 @Composable
-private fun CardioZonesTab(summary: CardiovascularSummary) {
+private fun CardioZonesTab(
+    summary: CardiovascularSummary,
+    onEditProfile: () -> Unit,
+    onLogRestingHr: () -> Unit,
+) {
     val haptic = LocalHapticFeedback.current
-    if (summary.karvonenZones.isEmpty()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Info,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = stringResource(R.string.cardio_zones_need_data),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        return
-    }
-
     var expandedZone by remember { mutableStateOf<Int?>(2) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-        ) {
-            QuickVitalCell(
-                label = stringResource(R.string.cardio_hrmax),
-                value = summary.maxHrBpm?.let { "$it bpm" } ?: "—",
-                subtitle = null,
-                onClick = {},
-                modifier = Modifier.weight(1f),
-            )
-            CardioVerticalHairline()
-            QuickVitalCell(
-                label = stringResource(R.string.cardio_rhr_7d),
-                value = summary.restingHrBpm?.let { "${String.format(Locale.US, "%.0f", it)} bpm" } ?: "—",
-                subtitle = null,
-                onClick = {},
-                modifier = Modifier.weight(1f),
-            )
-            CardioVerticalHairline()
-            QuickVitalCell(
-                label = stringResource(R.string.cardio_hrr),
-                value = summary.heartRateReserveBpm?.let { "$it bpm" } ?: "—",
-                subtitle = null,
-                onClick = {},
-                modifier = Modifier.weight(1f),
-            )
+        if (summary.maxHrBpm != null || summary.restingHrBpm != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+            ) {
+                QuickVitalCell(
+                    label = stringResource(R.string.cardio_hrmax),
+                    value = summary.maxHrBpm?.let { "$it bpm" } ?: "—",
+                    subtitle = null,
+                    onClick = onEditProfile,
+                    modifier = Modifier.weight(1f),
+                )
+                CardioVerticalHairline()
+                QuickVitalCell(
+                    label = stringResource(R.string.cardio_rhr_7d),
+                    value = summary.restingHrBpm?.let { "${String.format(Locale.US, "%.0f", it)} bpm" } ?: "—",
+                    subtitle = null,
+                    onClick = onLogRestingHr,
+                    modifier = Modifier.weight(1f),
+                )
+                CardioVerticalHairline()
+                QuickVitalCell(
+                    label = stringResource(R.string.cardio_hrr),
+                    value = summary.heartRateReserveBpm?.let { "$it bpm" } ?: "—",
+                    subtitle = null,
+                    onClick = {},
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            OpenSanumHairlineDivider(insetStart = 0.dp)
         }
-        OpenSanumHairlineDivider(insetStart = 0.dp)
+
+        if (summary.karvonenZones.isEmpty()) {
+            val missingRhrOnly = summary.maxHrBpm != null && summary.restingHrBpm == null
+            val missingAgeOnly = summary.maxHrBpm == null && summary.restingHrBpm != null
+            val msgRes = when {
+                missingRhrOnly -> R.string.cardio_zones_need_rhr
+                missingAgeOnly -> R.string.cardio_zones_need_age
+                else -> R.string.cardio_zones_need_data
+            }
+            val ctaRes = if (missingRhrOnly) R.string.cardio_zones_log_rhr else R.string.edit_health_profile
+            val onCta = if (missingRhrOnly) onLogRestingHr else onEditProfile
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(msgRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                FilledTonalButton(
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    onClick = onCta,
+                ) {
+                    Text(stringResource(ctaRes), style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            return
+        }
+
         Text(
             text = stringResource(R.string.cardio_zones_subtitle).uppercase(),
             style = MaterialTheme.typography.labelSmall.eyebrow(),

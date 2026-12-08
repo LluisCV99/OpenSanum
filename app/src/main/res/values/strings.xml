@@ -446,6 +446,9 @@
     <string name="cardio_zone_5_name">Peak VO₂</string>
     <string name="cardio_zone_5_desc">Maximal aerobic power intervals; use sparingly with full recovery.</string>
     <string name="cardio_zones_need_data">Add your age in Profile and Resting Heart Rate data to calculate personalized Karvonen zones.</string>
+    <string name="cardio_zones_need_rhr">HR max is ready from your age. Add Resting Heart Rate (wearable or manual) to unlock personalized Karvonen zones.</string>
+    <string name="cardio_zones_need_age">Add your age in Profile to calculate HR max and personalized Karvonen zones.</string>
+    <string name="cardio_zones_log_rhr">Log Resting HR</string>
     <string name="cardio_autonomic_title">Autonomic HRV baseline</string>
     <string name="cardio_autonomic_primed">Primed</string>
     <string name="cardio_autonomic_balanced">Balanced</string>

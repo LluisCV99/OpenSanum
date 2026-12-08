@@ -60,8 +60,8 @@ internal class WearableDataImporter(
             val current = healthRepository.getHealthProfile()
             healthRepository.upsertHealthProfile(
                 current.copy(
-                    sex = mergedHint.sex ?: current.sex,
-                    ageYears = mergedHint.ageYears ?: current.ageYears,
+                    sex = if (current.sex != BiologicalSex.UNSPECIFIED) current.sex else (mergedHint.sex ?: current.sex),
+                    ageYears = current.ageYears ?: mergedHint.ageYears,
                     heightCm = mergedHint.heightCm ?: current.heightCm,
                     weightKg = mergedHint.weightKg ?: current.weightKg,
                     updatedAt = System.currentTimeMillis(),
