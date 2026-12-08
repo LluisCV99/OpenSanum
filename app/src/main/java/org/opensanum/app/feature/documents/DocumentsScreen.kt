@@ -121,6 +121,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -169,6 +171,7 @@ internal fun DocumentsScreen(
     onAskAboutDocument: (String) -> Unit,
     initialFocusRegion: Pair<AnatomicalNodeId, Laterality>? = null,
     onClearFocusRegion: () -> Unit = {},
+    isActive: Boolean = true,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -231,13 +234,18 @@ internal fun DocumentsScreen(
         exitSelection()
     }
 
-    suspend fun reload() {
-        documents = container.documentRepo.listDocuments()
-        visualStates = container.anatomicalHistoryQueryService.getAllRegionVisualStates()
-        episodes = container.anatomyRepo.listEpisodes(includeArchived = false)
-        userSex = container.healthRepo.getHealthProfile().sex
-        pendingReviewCount = container.healthRepo.listPendingProposals(System.currentTimeMillis())
-            .count { it.kind == ProposalKind.DOCUMENT_CLASSIFICATION }
+    suspend fun reload() = coroutineScope {
+        val docsDef = async { container.documentRepo.listDocuments() }
+        val statesDef = async { container.anatomicalHistoryQueryService.getAllRegionVisualStates() }
+        val epsDef = async { container.anatomyRepo.listEpisodes(includeArchived = false) }
+        val profDef = async { container.healthRepo.getHealthProfile() }
+        val propsDef = async { container.healthRepo.listPendingProposals(System.currentTimeMillis()) }
+
+        documents = docsDef.await()
+        visualStates = statesDef.await()
+        episodes = epsDef.await()
+        userSex = profDef.await().sex
+        pendingReviewCount = propsDef.await().count { it.kind == ProposalKind.DOCUMENT_CLASSIFICATION }
         val existingIds = documents.map { it.id }.toSet()
         selectedIds = selectedIds.intersect(existingIds)
         if (selectedIds.isEmpty() && selectionMode && documents.isEmpty()) {
@@ -1017,7 +1025,8 @@ internal fun DocumentsScreen(
                         .fillMaxWidth()
                         .weight(1f),
                 ) {
-                    Anatomical3DViewport(
+                    if (isActive) {
+                        Anatomical3DViewport(
                         state = AnatomicalSceneState(
                             sex = userSex,
                             activeLayer = activeLayer,
@@ -1038,11 +1047,12 @@ internal fun DocumentsScreen(
                             selectedRegion = nodeId to lat
                             showRegionSheet = true
                         },
-                        onResetSelection = {
-                            selectedRegion = null
-                            showRegionSheet = false
-                        },
-                    )
+                            onResetSelection = {
+                                selectedRegion = null
+                                showRegionSheet = false
+                            },
+                        )
+                    }
                 }
 
                 // Minimalist semantic legend strip

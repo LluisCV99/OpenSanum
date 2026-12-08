@@ -51,7 +51,7 @@ internal class LiteRtInferenceEngine(
         Executors.newSingleThreadExecutor { runnable ->
             Thread(
                 {
-                    runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_LESS_FAVORABLE) }
+                    runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT) }
                     runnable.run()
                 },
                 "litert-engine",
@@ -285,8 +285,9 @@ internal class LiteRtInferenceEngine(
                     }
                     if (activeSessions == 0) {
                         val availAfter = availableRamGb()
+                        val maxGpuTurns = if (availAfter >= 4.0) 10 else 3
                         val shouldReleaseNow = pendingReleaseAfterSession ||
-                            (backend == InferenceBackend.GPU && (gpuConversationsSinceInit >= 3 || availAfter < 2.2)) ||
+                            (backend == InferenceBackend.GPU && (gpuConversationsSinceInit >= maxGpuTurns || availAfter < 2.5)) ||
                             (activeVisionEnabled && availAfter < 3.5)
                         if (shouldReleaseNow) {
                             diagnostics.recordEvent(
@@ -296,7 +297,12 @@ internal class LiteRtInferenceEngine(
                             )
                             releaseInternal()
                         } else {
-                            scheduleIdleUnload(if (activeVisionEnabled) 20_000L else 60_000L)
+                            val idleDelay = when {
+                                activeVisionEnabled -> 45_000L
+                                availAfter >= 4.0 -> 180_000L
+                                else -> 60_000L
+                            }
+                            scheduleIdleUnload(idleDelay)
                         }
                     }
                 }
@@ -314,6 +320,12 @@ internal class LiteRtInferenceEngine(
                 }
             }
         }
+    }
+
+    suspend fun prewarmIfHeadroom(preference: BackendPreference) {
+        if (nativeEngine != null || isInitializing || !modelRepository.isInstalled()) return
+        if (availableRamGb() < 4.5) return
+        runCatching { initialize(preference, requiresVision = false) }
     }
 
     override suspend fun release() = withContext(engineDispatcher) {

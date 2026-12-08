@@ -765,6 +765,89 @@ internal class SqlHealthRepository(private val dbHelper: OpenSanumDatabase) :
         }
     }
 
+    override suspend fun listBodyCompositionHistory(limit: Int): List<org.opensanum.domain.health.BodyCompositionSnapshot> =
+        withContext(Dispatchers.IO) {
+            dbHelper.readableDatabase.query(
+                "body_composition_history",
+                arrayOf(
+                    "id", "recorded_at", "weight_kg", "waist_cm", "neck_cm", "hip_cm",
+                    "wrist_cm", "forearm_cm", "body_fat_pct", "body_fat_method",
+                    "lean_mass_kg", "fat_mass_kg", "ffmi", "source",
+                ),
+                null, null, null, null,
+                "recorded_at DESC",
+                limit.coerceIn(1, 500).toString(),
+            ).use { c ->
+                buildList {
+                    while (c.moveToNext()) {
+                        add(
+                            org.opensanum.domain.health.BodyCompositionSnapshot(
+                                id = c.getString(0),
+                                recordedAt = c.getLong(1),
+                                weightKg = if (c.isNull(2)) null else c.getDouble(2),
+                                waistCm = if (c.isNull(3)) null else c.getDouble(3),
+                                neckCm = if (c.isNull(4)) null else c.getDouble(4),
+                                hipCm = if (c.isNull(5)) null else c.getDouble(5),
+                                wristCm = if (c.isNull(6)) null else c.getDouble(6),
+                                forearmCm = if (c.isNull(7)) null else c.getDouble(7),
+                                bodyFatPercent = if (c.isNull(8)) null else c.getDouble(8),
+                                bodyFatMethod = c.getString(9).orEmpty(),
+                                leanBodyMassKg = if (c.isNull(10)) null else c.getDouble(10),
+                                fatMassKg = if (c.isNull(11)) null else c.getDouble(11),
+                                ffmi = if (c.isNull(12)) null else c.getDouble(12),
+                                source = c.getString(13).orEmpty().ifBlank { "profile" },
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
+    override suspend fun recordBodyCompositionSnapshot(snapshot: org.opensanum.domain.health.BodyCompositionSnapshot) =
+        withContext(Dispatchers.IO) {
+            val db = dbHelper.writableDatabase
+            db.beginTransaction()
+            try {
+                db.insertWithOnConflict(
+                    "body_composition_history",
+                    null,
+                    ContentValues().apply {
+                        put("id", snapshot.id)
+                        put("recorded_at", snapshot.recordedAt)
+                        if (snapshot.weightKg != null) put("weight_kg", snapshot.weightKg) else putNull("weight_kg")
+                        if (snapshot.waistCm != null) put("waist_cm", snapshot.waistCm) else putNull("waist_cm")
+                        if (snapshot.neckCm != null) put("neck_cm", snapshot.neckCm) else putNull("neck_cm")
+                        if (snapshot.hipCm != null) put("hip_cm", snapshot.hipCm) else putNull("hip_cm")
+                        if (snapshot.wristCm != null) put("wrist_cm", snapshot.wristCm) else putNull("wrist_cm")
+                        if (snapshot.forearmCm != null) put("forearm_cm", snapshot.forearmCm) else putNull("forearm_cm")
+                        if (snapshot.bodyFatPercent != null) put("body_fat_pct", snapshot.bodyFatPercent) else putNull("body_fat_pct")
+                        put("body_fat_method", snapshot.bodyFatMethod.take(40))
+                        if (snapshot.leanBodyMassKg != null) put("lean_mass_kg", snapshot.leanBodyMassKg) else putNull("lean_mass_kg")
+                        if (snapshot.fatMassKg != null) put("fat_mass_kg", snapshot.fatMassKg) else putNull("fat_mass_kg")
+                        if (snapshot.ffmi != null) put("ffmi", snapshot.ffmi) else putNull("ffmi")
+                        put("source", snapshot.source.take(40))
+                    },
+                    android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE,
+                )
+                dbHelper.bumpLocalRevision(db)
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        }
+
+    override suspend fun deleteBodyCompositionSnapshot(id: String) = withContext(Dispatchers.IO) {
+        val db = dbHelper.writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("body_composition_history", "id = ?", arrayOf(id))
+            dbHelper.bumpLocalRevision(db)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     override suspend fun listMedications(): List<MedicationRecord> = withContext(Dispatchers.IO) {
         dbHelper.readableDatabase.query(
             "medications",

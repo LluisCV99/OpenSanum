@@ -135,16 +135,22 @@ import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.util.Date
 import java.util.UUID
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.opensanum.app.OpenSanumContainer
 import org.opensanum.app.R
+import org.opensanum.app.feature.health.formatProposalDetails
+import org.opensanum.app.feature.health.proposalKindLabel
+import org.opensanum.app.infrastructure.inference.LiteRtInferenceEngine
 import org.opensanum.application.inference.GenerationCoordinator
 import org.opensanum.designsystem.components.EmergencyGuidanceBanner
 import org.opensanum.designsystem.components.MarkdownText
 import org.opensanum.designsystem.components.OpenSanumBrandEmblem
 import org.opensanum.designsystem.components.OpenSanumGroupedCard
 import org.opensanum.designsystem.components.OpenSanumHairlineDivider
+import org.opensanum.designsystem.components.ProposalConfirmCard
 import org.opensanum.designsystem.components.StatusPill
 import org.opensanum.designsystem.components.ThinkingShimmerPlaceholder
 import org.opensanum.designsystem.theme.OpenSanumTheme
@@ -173,6 +179,7 @@ internal fun AssistantScreen(
     onOpenDocumentPage: (DocumentId, Int) -> Unit,
     onOpenModelSettings: () -> Unit,
     initialDraft: String = "",
+    onDataChanged: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -200,6 +207,7 @@ internal fun AssistantScreen(
     var renameTarget by remember { mutableStateOf<Conversation?>(null) }
     var renameText by remember { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<Conversation?>(null) }
+    var showProposalsSheet by remember { mutableStateOf(false) }
 
     val activeConversation = conversations.firstOrNull { it.id == activeConversationId }
     val branchMessages = remember(allMessages, activeConversation) {
@@ -210,11 +218,16 @@ internal fun AssistantScreen(
         genState.status == AttemptStatus.PREPARING ||
         genState.status == AttemptStatus.GENERATING
 
-    suspend fun reload() {
-        conversations = container.conversationRepo.listConversations()
-        documents = container.documentRepo.listDocuments()
-        pendingProposals = container.healthRepo.listPendingProposals(System.currentTimeMillis())
-        allMessages = activeConversationId?.let { container.conversationRepo.getMessages(it) } ?: emptyList()
+    suspend fun reload() = coroutineScope {
+        val convDef = async { container.conversationRepo.listConversations() }
+        val docsDef = async { container.documentRepo.listDocuments() }
+        val propsDef = async { container.healthRepo.listPendingProposals(System.currentTimeMillis()) }
+        val msgsDef = async { activeConversationId?.let { container.conversationRepo.getMessages(it) } ?: emptyList() }
+
+        conversations = convDef.await()
+        documents = docsDef.await()
+        pendingProposals = propsDef.await()
+        allMessages = msgsDef.await()
     }
 
     val chatFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -265,8 +278,23 @@ internal fun AssistantScreen(
         }
     }
 
-    LaunchedEffect(activeConversationId, genState.status) {
+    LaunchedEffect(Unit) {
+        delay(800L)
+        (container.inferenceEngine as? LiteRtInferenceEngine)?.prewarmIfHeadroom(container.preferences.backendPreference)
+    }
+
+    LaunchedEffect(activeConversationId) {
         reload()
+    }
+
+    LaunchedEffect(genState.status) {
+        if (genState.status == AttemptStatus.QUEUED ||
+            genState.status == AttemptStatus.COMPLETED ||
+            genState.status == AttemptStatus.FAILED ||
+            genState.status == AttemptStatus.CANCELLED
+        ) {
+            reload()
+        }
     }
 
     LaunchedEffect(initialDraft) {
@@ -1079,11 +1107,21 @@ internal fun AssistantScreen(
                                 )
                             }
                             Spacer(Modifier.width(8.dp))
+                            TextButton(
+                                onClick = { showProposalsSheet = true },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.proposal_show_details),
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
                             Button(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     scope.launch {
                                         container.proposalConfirmationService.confirmAll(pendingProposals)
+                                        onDataChanged()
                                         reload()
                                     }
                                 },
@@ -1244,6 +1282,89 @@ internal fun AssistantScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                         textAlign = TextAlign.Center,
                     )
+                }
+            }
+        }
+    }
+
+    if (showProposalsSheet && pendingProposals.isNotEmpty()) {
+        ModalBottomSheet(
+            onDismissRequest = { showProposalsSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.proposal_review_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                    Button(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            scope.launch {
+                                container.proposalConfirmationService.confirmAll(pendingProposals)
+                                onDataChanged()
+                                reload()
+                                showProposalsSheet = false
+                            }
+                        },
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.autocomplete_all, pendingProposals.size),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    items(pendingProposals, key = { it.id.value }) { prop ->
+                        ProposalConfirmCard(
+                            title = prop.title,
+                            summary = prop.summary,
+                            sourceLabel = prop.principalLabel,
+                            kindLabel = proposalKindLabel(prop.kind),
+                            details = formatProposalDetails(prop),
+                            showDetailsLabel = stringResource(R.string.proposal_show_details),
+                            hideDetailsLabel = stringResource(R.string.proposal_hide_details),
+                            confirmLabel = stringResource(R.string.confirm),
+                            rejectLabel = stringResource(R.string.reject),
+                            onConfirm = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                scope.launch {
+                                    container.proposalConfirmationService.confirm(prop)
+                                    onDataChanged()
+                                    reload()
+                                    if (pendingProposals.size <= 1) {
+                                        showProposalsSheet = false
+                                    }
+                                }
+                            },
+                            onReject = {
+                                scope.launch {
+                                    container.proposalConfirmationService.reject(prop)
+                                    reload()
+                                    if (pendingProposals.size <= 1) {
+                                        showProposalsSheet = false
+                                    }
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }

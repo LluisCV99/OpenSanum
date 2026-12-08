@@ -600,4 +600,28 @@
     <string name="help_acwr_what">El ratio de Carga Aguda:Crónica compara el esfuerzo o calorías de los últimos 7 días frente a tu media de 28 días.</string>
     <string name="help_acwr_read">0,80–1,30 es la zona óptima. &lt;0,80 Infracarga · 1,31–1,50 Precaución · &gt;1,50 Sobrecarga (riesgo de fatiga o lesión).</string>
     <string name="help_acwr_tip">Aumenta la carga semanal de forma gradual para mantener la media de 7 días por debajo de 1,3× respecto a tus últimos 28 días.</string>
+    <string name="region_ask_ai_prompt">Resume el historial médico de la región \'%1$s\' (%2$d documentos).</string>
+    <string name="proposal_show_details">Mostrar detalles</string>
+    <string name="proposal_hide_details">Ocultar detalles</string>
+    <string name="proposal_review_title">Confirmaciones pendientes</string>
+    <string name="proposal_kind_profile">Perfil</string>
+    <string name="proposal_kind_observation">Observación</string>
+    <string name="proposal_kind_medication">Medicación</string>
+    <string name="proposal_kind_memory">Memoria</string>
+    <string name="proposal_kind_document">Documento</string>
+    <string name="proposal_detail_source">Origen</string>
+    <string name="proposal_detail_value">Valor</string>
+    <string name="proposal_detail_dosage">Dosis</string>
+    <string name="proposal_detail_schedule">Pauta</string>
+    <string name="proposal_detail_category">Categoría</string>
+    <string name="proposal_detail_content">Contenido</string>
+    <string name="body_comp_history_title">Historial y evolución</string>
+    <string name="body_comp_history_count">%1$d</string>
+    <string name="body_comp_history_empty">Guarda tus medidas o pide al asistente que las registre para seguir tu progreso.</string>
+    <string name="body_comp_history_delta_summary">Progreso: %1$s</string>
+    <string name="body_comp_history_tab_bf" formatted="false">% grasa</string>
+    <string name="body_comp_history_tab_weight">Peso</string>
+    <string name="body_comp_history_tab_lean">Masa magra</string>
+    <string name="body_comp_history_tab_waist">Cintura</string>
+    <string name="body_comp_history_delete_cd">Eliminar registro</string>
 </resources>

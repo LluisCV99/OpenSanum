@@ -26,18 +26,22 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Biotech
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -53,18 +57,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.math.BigDecimal
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 import org.opensanum.app.R
+import org.opensanum.designsystem.components.HealthTrendChart
+import org.opensanum.designsystem.components.OpenSanumChoiceChip
 import org.opensanum.designsystem.components.OpenSanumGroupedCard
 import org.opensanum.designsystem.components.OpenSanumHairlineDivider
 import org.opensanum.designsystem.components.StatusPill
 import org.opensanum.designsystem.theme.OpenSanumTheme
 import org.opensanum.designsystem.theme.eyebrow
 import org.opensanum.designsystem.theme.mono
+import org.opensanum.domain.common.ObservationId
 import org.opensanum.domain.health.BiologicalSex
 import org.opensanum.domain.health.BmiCategory
 import org.opensanum.domain.health.BmrMethod
 import org.opensanum.domain.health.BodyCompositionCalculator
+import org.opensanum.domain.health.BodyCompositionSnapshot
 import org.opensanum.domain.health.BodyFatCategory
 import org.opensanum.domain.health.BodyFatMethod
 import org.opensanum.domain.health.BodyFatMethodPreference
@@ -72,15 +83,18 @@ import org.opensanum.domain.health.FfmiCategory
 import org.opensanum.domain.health.HealthObservation
 import org.opensanum.domain.health.RiskBand
 import org.opensanum.domain.health.UserHealthProfile
+import org.opensanum.domain.health.VerificationStatus
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun BodyCompositionCard(
     profile: UserHealthProfile,
     observations: List<HealthObservation> = emptyList(),
+    history: List<BodyCompositionSnapshot> = emptyList(),
     onEditMeasures: () -> Unit,
     onOpenPrecisionMeasures: () -> Unit = onEditMeasures,
     onSelectPreferredMethod: (BodyFatMethodPreference) -> Unit = {},
+    onDeleteSnapshot: (String) -> Unit = {},
     onLogSnapshot: (Double) -> Unit,
     onExplainTopic: (HealthMetricTopic) -> Unit,
     onAskAssistant: (String) -> Unit,
@@ -96,6 +110,8 @@ internal fun BodyCompositionCard(
     }
     val askPrompt = stringResource(R.string.body_comp_ask_ai_prompt)
     var showMethodsBreakdown by remember { mutableStateOf(false) }
+    var showHistorySection by remember { mutableStateOf(false) }
+    var historyMetricIdx by remember { mutableIntStateOf(0) }
 
     OpenSanumGroupedCard {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -127,6 +143,178 @@ internal fun BodyCompositionCard(
 
             if (summary.bodyFatPercent != null) {
                 val bf = summary.bodyFatPercent!!
+                OpenSanumHairlineDivider(insetStart = 16.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showHistorySection = !showHistorySection }
+                        .padding(horizontal = 16.dp, vertical = 11.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.History,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.body_comp_history_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.body_comp_history_count, history.size),
+                            style = MaterialTheme.typography.labelSmall.mono(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            imageVector = if (showHistorySection) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                AnimatedVisibility(visible = showHistorySection) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (history.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.body_comp_history_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            if (history.size >= 2) {
+                                val latest = history.first()
+                                val oldest = history.last()
+                                val deltas = buildList {
+                                    if (latest.weightKg != null && oldest.weightKg != null) {
+                                        val d = latest.weightKg!! - oldest.weightKg!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} kg")
+                                    }
+                                    if (latest.bodyFatPercent != null && oldest.bodyFatPercent != null) {
+                                        val d = latest.bodyFatPercent!! - oldest.bodyFatPercent!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)}%")
+                                    }
+                                    if (latest.leanBodyMassKg != null && oldest.leanBodyMassKg != null) {
+                                        val d = latest.leanBodyMassKg!! - oldest.leanBodyMassKg!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} kg LBM")
+                                    }
+                                    if (latest.waistCm != null && oldest.waistCm != null) {
+                                        val d = latest.waistCm!! - oldest.waistCm!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} cm")
+                                    }
+                                }
+                                if (deltas.isNotEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.body_comp_history_delta_summary, deltas.joinToString(" · ")),
+                                        style = MaterialTheme.typography.labelSmall.mono(),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+
+                            val tabs = listOf(
+                                stringResource(R.string.body_comp_history_tab_bf) to "%",
+                                stringResource(R.string.body_comp_history_tab_weight) to "kg",
+                                stringResource(R.string.body_comp_history_tab_lean) to "kg",
+                                stringResource(R.string.body_comp_history_tab_waist) to "cm",
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                tabs.forEachIndexed { idx, (label, _) ->
+                                    OpenSanumChoiceChip(
+                                        label = label,
+                                        selected = historyMetricIdx == idx,
+                                        onClick = { historyMetricIdx = idx },
+                                    )
+                                }
+                            }
+
+                            val (metricLabel, metricUnit) = tabs[historyMetricIdx.coerceIn(0, tabs.lastIndex)]
+                            val chartSeries = remember(history, historyMetricIdx) {
+                                history.mapNotNull { snap ->
+                                    val v = when (historyMetricIdx) {
+                                        0 -> snap.bodyFatPercent
+                                        1 -> snap.weightKg
+                                        2 -> snap.leanBodyMassKg
+                                        else -> snap.waistCm
+                                    } ?: return@mapNotNull null
+                                    HealthObservation(
+                                        id = ObservationId(snap.id),
+                                        code = "hist_$historyMetricIdx",
+                                        label = metricLabel,
+                                        rawValue = String.format(Locale.US, "%.1f", v),
+                                        numericValue = BigDecimal.valueOf(v),
+                                        unit = metricUnit,
+                                        source = snap.source,
+                                        verificationStatus = VerificationStatus.CONFIRMED,
+                                        observedAt = snap.recordedAt,
+                                    )
+                                }
+                            }
+                            if (chartSeries.size >= 2) {
+                                HealthTrendChart(label = metricLabel, observations = chartSeries)
+                            }
+
+                            history.take(8).forEach { snap ->
+                                val dateStr = DateFormat.getDateInstance(DateFormat.SHORT).format(Date(snap.recordedAt))
+                                val summaryText = listOfNotNull(
+                                    snap.bodyFatPercent?.let { "${String.format(Locale.US, "%.1f", it)}%" },
+                                    snap.weightKg?.let { "${String.format(Locale.US, "%.1f", it)} kg" },
+                                    snap.leanBodyMassKg?.let { "${String.format(Locale.US, "%.1f", it)} kg LBM" },
+                                    snap.waistCm?.let { "${String.format(Locale.US, "%.1f", it)} cm" },
+                                ).joinToString(" · ")
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = dateStr,
+                                            style = MaterialTheme.typography.labelSmall.mono(),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = summaryText.ifBlank { "—" },
+                                            style = MaterialTheme.typography.bodySmall.mono(),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onDeleteSnapshot(snap.id) },
+                                        modifier = Modifier.size(28.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = stringResource(R.string.body_comp_history_delete_cd),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 OpenSanumHairlineDivider(insetStart = 0.dp)
                 Column(
                     modifier = Modifier
@@ -266,6 +454,178 @@ internal fun BodyCompositionCard(
                     }
                 }
             } else {
+                OpenSanumHairlineDivider(insetStart = 16.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showHistorySection = !showHistorySection }
+                        .padding(horizontal = 16.dp, vertical = 11.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.History,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.body_comp_history_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.body_comp_history_count, history.size),
+                            style = MaterialTheme.typography.labelSmall.mono(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            imageVector = if (showHistorySection) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                AnimatedVisibility(visible = showHistorySection) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (history.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.body_comp_history_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            if (history.size >= 2) {
+                                val latest = history.first()
+                                val oldest = history.last()
+                                val deltas = buildList {
+                                    if (latest.weightKg != null && oldest.weightKg != null) {
+                                        val d = latest.weightKg!! - oldest.weightKg!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} kg")
+                                    }
+                                    if (latest.bodyFatPercent != null && oldest.bodyFatPercent != null) {
+                                        val d = latest.bodyFatPercent!! - oldest.bodyFatPercent!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)}%")
+                                    }
+                                    if (latest.leanBodyMassKg != null && oldest.leanBodyMassKg != null) {
+                                        val d = latest.leanBodyMassKg!! - oldest.leanBodyMassKg!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} kg LBM")
+                                    }
+                                    if (latest.waistCm != null && oldest.waistCm != null) {
+                                        val d = latest.waistCm!! - oldest.waistCm!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} cm")
+                                    }
+                                }
+                                if (deltas.isNotEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.body_comp_history_delta_summary, deltas.joinToString(" · ")),
+                                        style = MaterialTheme.typography.labelSmall.mono(),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+
+                            val tabs = listOf(
+                                stringResource(R.string.body_comp_history_tab_bf) to "%",
+                                stringResource(R.string.body_comp_history_tab_weight) to "kg",
+                                stringResource(R.string.body_comp_history_tab_lean) to "kg",
+                                stringResource(R.string.body_comp_history_tab_waist) to "cm",
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                tabs.forEachIndexed { idx, (label, _) ->
+                                    OpenSanumChoiceChip(
+                                        label = label,
+                                        selected = historyMetricIdx == idx,
+                                        onClick = { historyMetricIdx = idx },
+                                    )
+                                }
+                            }
+
+                            val (metricLabel, metricUnit) = tabs[historyMetricIdx.coerceIn(0, tabs.lastIndex)]
+                            val chartSeries = remember(history, historyMetricIdx) {
+                                history.mapNotNull { snap ->
+                                    val v = when (historyMetricIdx) {
+                                        0 -> snap.bodyFatPercent
+                                        1 -> snap.weightKg
+                                        2 -> snap.leanBodyMassKg
+                                        else -> snap.waistCm
+                                    } ?: return@mapNotNull null
+                                    HealthObservation(
+                                        id = ObservationId(snap.id),
+                                        code = "hist_$historyMetricIdx",
+                                        label = metricLabel,
+                                        rawValue = String.format(Locale.US, "%.1f", v),
+                                        numericValue = BigDecimal.valueOf(v),
+                                        unit = metricUnit,
+                                        source = snap.source,
+                                        verificationStatus = VerificationStatus.CONFIRMED,
+                                        observedAt = snap.recordedAt,
+                                    )
+                                }
+                            }
+                            if (chartSeries.size >= 2) {
+                                HealthTrendChart(label = metricLabel, observations = chartSeries)
+                            }
+
+                            history.take(8).forEach { snap ->
+                                val dateStr = DateFormat.getDateInstance(DateFormat.SHORT).format(Date(snap.recordedAt))
+                                val summaryText = listOfNotNull(
+                                    snap.bodyFatPercent?.let { "${String.format(Locale.US, "%.1f", it)}%" },
+                                    snap.weightKg?.let { "${String.format(Locale.US, "%.1f", it)} kg" },
+                                    snap.leanBodyMassKg?.let { "${String.format(Locale.US, "%.1f", it)} kg LBM" },
+                                    snap.waistCm?.let { "${String.format(Locale.US, "%.1f", it)} cm" },
+                                ).joinToString(" · ")
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = dateStr,
+                                            style = MaterialTheme.typography.labelSmall.mono(),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = summaryText.ifBlank { "—" },
+                                            style = MaterialTheme.typography.bodySmall.mono(),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onDeleteSnapshot(snap.id) },
+                                        modifier = Modifier.size(28.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = stringResource(R.string.body_comp_history_delete_cd),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 OpenSanumHairlineDivider(insetStart = 0.dp)
                 val guidanceText = when {
                     profile.sex == BiologicalSex.UNSPECIFIED -> stringResource(R.string.body_comp_need_sex)
@@ -302,6 +662,178 @@ internal fun BodyCompositionCard(
             }
 
             if (summary.leanBodyMassKg != null) {
+                OpenSanumHairlineDivider(insetStart = 16.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showHistorySection = !showHistorySection }
+                        .padding(horizontal = 16.dp, vertical = 11.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.History,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.body_comp_history_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.body_comp_history_count, history.size),
+                            style = MaterialTheme.typography.labelSmall.mono(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            imageVector = if (showHistorySection) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                AnimatedVisibility(visible = showHistorySection) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (history.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.body_comp_history_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            if (history.size >= 2) {
+                                val latest = history.first()
+                                val oldest = history.last()
+                                val deltas = buildList {
+                                    if (latest.weightKg != null && oldest.weightKg != null) {
+                                        val d = latest.weightKg!! - oldest.weightKg!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} kg")
+                                    }
+                                    if (latest.bodyFatPercent != null && oldest.bodyFatPercent != null) {
+                                        val d = latest.bodyFatPercent!! - oldest.bodyFatPercent!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)}%")
+                                    }
+                                    if (latest.leanBodyMassKg != null && oldest.leanBodyMassKg != null) {
+                                        val d = latest.leanBodyMassKg!! - oldest.leanBodyMassKg!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} kg LBM")
+                                    }
+                                    if (latest.waistCm != null && oldest.waistCm != null) {
+                                        val d = latest.waistCm!! - oldest.waistCm!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} cm")
+                                    }
+                                }
+                                if (deltas.isNotEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.body_comp_history_delta_summary, deltas.joinToString(" · ")),
+                                        style = MaterialTheme.typography.labelSmall.mono(),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+
+                            val tabs = listOf(
+                                stringResource(R.string.body_comp_history_tab_bf) to "%",
+                                stringResource(R.string.body_comp_history_tab_weight) to "kg",
+                                stringResource(R.string.body_comp_history_tab_lean) to "kg",
+                                stringResource(R.string.body_comp_history_tab_waist) to "cm",
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                tabs.forEachIndexed { idx, (label, _) ->
+                                    OpenSanumChoiceChip(
+                                        label = label,
+                                        selected = historyMetricIdx == idx,
+                                        onClick = { historyMetricIdx = idx },
+                                    )
+                                }
+                            }
+
+                            val (metricLabel, metricUnit) = tabs[historyMetricIdx.coerceIn(0, tabs.lastIndex)]
+                            val chartSeries = remember(history, historyMetricIdx) {
+                                history.mapNotNull { snap ->
+                                    val v = when (historyMetricIdx) {
+                                        0 -> snap.bodyFatPercent
+                                        1 -> snap.weightKg
+                                        2 -> snap.leanBodyMassKg
+                                        else -> snap.waistCm
+                                    } ?: return@mapNotNull null
+                                    HealthObservation(
+                                        id = ObservationId(snap.id),
+                                        code = "hist_$historyMetricIdx",
+                                        label = metricLabel,
+                                        rawValue = String.format(Locale.US, "%.1f", v),
+                                        numericValue = BigDecimal.valueOf(v),
+                                        unit = metricUnit,
+                                        source = snap.source,
+                                        verificationStatus = VerificationStatus.CONFIRMED,
+                                        observedAt = snap.recordedAt,
+                                    )
+                                }
+                            }
+                            if (chartSeries.size >= 2) {
+                                HealthTrendChart(label = metricLabel, observations = chartSeries)
+                            }
+
+                            history.take(8).forEach { snap ->
+                                val dateStr = DateFormat.getDateInstance(DateFormat.SHORT).format(Date(snap.recordedAt))
+                                val summaryText = listOfNotNull(
+                                    snap.bodyFatPercent?.let { "${String.format(Locale.US, "%.1f", it)}%" },
+                                    snap.weightKg?.let { "${String.format(Locale.US, "%.1f", it)} kg" },
+                                    snap.leanBodyMassKg?.let { "${String.format(Locale.US, "%.1f", it)} kg LBM" },
+                                    snap.waistCm?.let { "${String.format(Locale.US, "%.1f", it)} cm" },
+                                ).joinToString(" · ")
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = dateStr,
+                                            style = MaterialTheme.typography.labelSmall.mono(),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = summaryText.ifBlank { "—" },
+                                            style = MaterialTheme.typography.bodySmall.mono(),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onDeleteSnapshot(snap.id) },
+                                        modifier = Modifier.size(28.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = stringResource(R.string.body_comp_history_delete_cd),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 OpenSanumHairlineDivider(insetStart = 0.dp)
                 Row(
                     modifier = Modifier
@@ -481,6 +1013,178 @@ internal fun BodyCompositionCard(
                                 text = stringResource(R.string.body_comp_add_precision_btn),
                                 style = MaterialTheme.typography.labelMedium,
                             )
+                        }
+                    }
+                }
+
+                OpenSanumHairlineDivider(insetStart = 16.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showHistorySection = !showHistorySection }
+                        .padding(horizontal = 16.dp, vertical = 11.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.History,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.body_comp_history_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.body_comp_history_count, history.size),
+                            style = MaterialTheme.typography.labelSmall.mono(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            imageVector = if (showHistorySection) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                AnimatedVisibility(visible = showHistorySection) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (history.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.body_comp_history_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            if (history.size >= 2) {
+                                val latest = history.first()
+                                val oldest = history.last()
+                                val deltas = buildList {
+                                    if (latest.weightKg != null && oldest.weightKg != null) {
+                                        val d = latest.weightKg!! - oldest.weightKg!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} kg")
+                                    }
+                                    if (latest.bodyFatPercent != null && oldest.bodyFatPercent != null) {
+                                        val d = latest.bodyFatPercent!! - oldest.bodyFatPercent!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)}%")
+                                    }
+                                    if (latest.leanBodyMassKg != null && oldest.leanBodyMassKg != null) {
+                                        val d = latest.leanBodyMassKg!! - oldest.leanBodyMassKg!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} kg LBM")
+                                    }
+                                    if (latest.waistCm != null && oldest.waistCm != null) {
+                                        val d = latest.waistCm!! - oldest.waistCm!!
+                                        add("${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} cm")
+                                    }
+                                }
+                                if (deltas.isNotEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.body_comp_history_delta_summary, deltas.joinToString(" · ")),
+                                        style = MaterialTheme.typography.labelSmall.mono(),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+
+                            val tabs = listOf(
+                                stringResource(R.string.body_comp_history_tab_bf) to "%",
+                                stringResource(R.string.body_comp_history_tab_weight) to "kg",
+                                stringResource(R.string.body_comp_history_tab_lean) to "kg",
+                                stringResource(R.string.body_comp_history_tab_waist) to "cm",
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                tabs.forEachIndexed { idx, (label, _) ->
+                                    OpenSanumChoiceChip(
+                                        label = label,
+                                        selected = historyMetricIdx == idx,
+                                        onClick = { historyMetricIdx = idx },
+                                    )
+                                }
+                            }
+
+                            val (metricLabel, metricUnit) = tabs[historyMetricIdx.coerceIn(0, tabs.lastIndex)]
+                            val chartSeries = remember(history, historyMetricIdx) {
+                                history.mapNotNull { snap ->
+                                    val v = when (historyMetricIdx) {
+                                        0 -> snap.bodyFatPercent
+                                        1 -> snap.weightKg
+                                        2 -> snap.leanBodyMassKg
+                                        else -> snap.waistCm
+                                    } ?: return@mapNotNull null
+                                    HealthObservation(
+                                        id = ObservationId(snap.id),
+                                        code = "hist_$historyMetricIdx",
+                                        label = metricLabel,
+                                        rawValue = String.format(Locale.US, "%.1f", v),
+                                        numericValue = BigDecimal.valueOf(v),
+                                        unit = metricUnit,
+                                        source = snap.source,
+                                        verificationStatus = VerificationStatus.CONFIRMED,
+                                        observedAt = snap.recordedAt,
+                                    )
+                                }
+                            }
+                            if (chartSeries.size >= 2) {
+                                HealthTrendChart(label = metricLabel, observations = chartSeries)
+                            }
+
+                            history.take(8).forEach { snap ->
+                                val dateStr = DateFormat.getDateInstance(DateFormat.SHORT).format(Date(snap.recordedAt))
+                                val summaryText = listOfNotNull(
+                                    snap.bodyFatPercent?.let { "${String.format(Locale.US, "%.1f", it)}%" },
+                                    snap.weightKg?.let { "${String.format(Locale.US, "%.1f", it)} kg" },
+                                    snap.leanBodyMassKg?.let { "${String.format(Locale.US, "%.1f", it)} kg LBM" },
+                                    snap.waistCm?.let { "${String.format(Locale.US, "%.1f", it)} cm" },
+                                ).joinToString(" · ")
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = dateStr,
+                                            style = MaterialTheme.typography.labelSmall.mono(),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = summaryText.ifBlank { "—" },
+                                            style = MaterialTheme.typography.bodySmall.mono(),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onDeleteSnapshot(snap.id) },
+                                        modifier = Modifier.size(28.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = stringResource(R.string.body_comp_history_delete_cd),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

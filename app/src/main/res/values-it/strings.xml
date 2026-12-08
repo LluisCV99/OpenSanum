@@ -600,4 +600,28 @@
     <string name="help_acwr_what">Il rapporto ACWR confronta il carico di allenamento degli ultimi 7 giorni con la media degli ultimi 28 giorni.</string>
     <string name="help_acwr_read">0,80–1,30 è l\'intervallo ottimale. &lt;0,80 Sottocarico · 1,31–1,50 Cautela · &gt;1,50 Sovraccarico.</string>
     <string name="help_acwr_tip">Aumenta il carico gradualmente per mantenere i 7 giorni sotto ~1,3× la media a 28 giorni.</string>
+    <string name="region_ask_ai_prompt">Riassumi la storia clinica della regione \'%1$s\' (%2$d documenti).</string>
+    <string name="proposal_show_details">Mostra dettagli</string>
+    <string name="proposal_hide_details">Nascondi dettagli</string>
+    <string name="proposal_review_title">Conferme in sospeso</string>
+    <string name="proposal_kind_profile">Profilo</string>
+    <string name="proposal_kind_observation">Osservazione</string>
+    <string name="proposal_kind_medication">Farmaco</string>
+    <string name="proposal_kind_memory">Memoria</string>
+    <string name="proposal_kind_document">Documento</string>
+    <string name="proposal_detail_source">Origine</string>
+    <string name="proposal_detail_value">Valore</string>
+    <string name="proposal_detail_dosage">Dosaggio</string>
+    <string name="proposal_detail_schedule">Schema</string>
+    <string name="proposal_detail_category">Categoria</string>
+    <string name="proposal_detail_content">Contenuto</string>
+    <string name="body_comp_history_title">Storico ed evoluzione</string>
+    <string name="body_comp_history_count">%1$d</string>
+    <string name="body_comp_history_empty">Salva le tue misure o chiedi all\'assistente di registrarle per seguire i progressi.</string>
+    <string name="body_comp_history_delta_summary">Progresso: %1$s</string>
+    <string name="body_comp_history_tab_bf" formatted="false">% grasso</string>
+    <string name="body_comp_history_tab_weight">Peso</string>
+    <string name="body_comp_history_tab_lean">Massa magra</string>
+    <string name="body_comp_history_tab_waist">Vita</string>
+    <string name="body_comp_history_delete_cd">Elimina voce</string>
 </resources>

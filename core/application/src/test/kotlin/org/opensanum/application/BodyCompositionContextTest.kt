@@ -9,6 +9,7 @@ import org.opensanum.domain.common.AppLocale
 import org.opensanum.domain.common.ObservationId
 import org.opensanum.domain.health.BiologicalSex
 import org.opensanum.domain.health.BodyCompositionCalculator
+import org.opensanum.domain.health.BodyCompositionSnapshot
 import org.opensanum.domain.health.HealthObservation
 import org.opensanum.domain.health.UserHealthProfile
 import org.opensanum.domain.health.VerificationStatus
@@ -124,5 +125,51 @@ class BodyCompositionContextTest {
         val sys = assembled.systemInstruction
         assertTrue(sys.contains("Jackson-Pollock 3-site"))
         assertTrue(sys.contains("calibrated via DEXA -1.5%"))
+    }
+
+    @Test
+    fun contextAssemblerIncludesBodyCompositionHistoryAndProgressDeltas() {
+        val profile = UserHealthProfile(
+            sex = BiologicalSex.MALE,
+            ageYears = 30,
+            heightCm = 180.0,
+            weightKg = 82.0,
+            waistCm = 84.0,
+            neckCm = 40.0,
+        )
+        val history = listOf(
+            BodyCompositionSnapshot(
+                id = "snap-2",
+                recordedAt = 1_760_000_000_000L,
+                weightKg = 82.0,
+                waistCm = 84.0,
+                bodyFatPercent = 15.2,
+                leanBodyMassKg = 69.5,
+            ),
+            BodyCompositionSnapshot(
+                id = "snap-1",
+                recordedAt = 1_750_000_000_000L,
+                weightKg = 85.0,
+                waistCm = 88.0,
+                bodyFatPercent = 18.0,
+                leanBodyMassKg = 69.7,
+            ),
+        )
+        val assembled = ContextAssembler.assemble(
+            targetLocale = AppLocale.EN,
+            history = emptyList(),
+            evidenceSpans = emptyList(),
+            observations = emptyList(),
+            medications = emptyList(),
+            memoryItems = emptyList(),
+            profile = profile,
+            bodyCompositionHistory = history,
+        )
+        val sys = assembled.systemInstruction
+        assertTrue(sys.contains("[BODY_COMPOSITION_HISTORY]"))
+        assertTrue(sys.contains("Overall progress"))
+        assertTrue(sys.contains("weight -3.0 kg"))
+        assertTrue(sys.contains("body fat -2.8%"))
+        assertTrue(sys.contains("propose_profile_update"))
     }
 }

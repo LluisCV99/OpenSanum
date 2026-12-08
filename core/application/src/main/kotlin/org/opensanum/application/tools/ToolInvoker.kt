@@ -4,6 +4,7 @@ import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
 import java.security.MessageDigest
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 import org.opensanum.application.interoperability.AuthorizationService
@@ -227,6 +228,48 @@ class ToolInvoker(
                 required = listOf("documentId", "regionId"),
             ),
         ),
+        ToolDescriptor(
+            name = "get_body_composition_history",
+            description = "Read chronological body composition snapshots (weight, waist, neck, hip, wrist, forearm, body fat %, lean mass, FFMI) and start-to-latest progress deltas.",
+            requiredScope = AccessScope.HEALTH_READ,
+            inputSchema = schema(
+                props = mapOf(
+                    "limit" to prop("integer", "Max snapshots (1..60)"),
+                ),
+            ),
+        ),
+        ToolDescriptor(
+            name = "propose_profile_update",
+            description = "Propose updating one or more fields in the user's health profile or body measurements (weightKg, heightCm, waistCm, neckCm, hipCm, wristCm, forearmCm, skinfolds, referenceBodyFatPercent, ageYears, sex, bloodType, etc.) requiring explicit local user confirmation before saving.",
+            requiredScope = AccessScope.HEALTH_PROPOSE,
+            inputSchema = schema(
+                props = mapOf(
+                    "sex" to prop("string", "MALE or FEMALE"),
+                    "ageYears" to prop("integer", "Age in years"),
+                    "heightCm" to prop("number", "Height in cm"),
+                    "weightKg" to prop("number", "Weight in kg"),
+                    "waistCm" to prop("number", "Waist circumference in cm"),
+                    "neckCm" to prop("number", "Neck circumference in cm"),
+                    "hipCm" to prop("number", "Hip circumference in cm"),
+                    "wristCm" to prop("number", "Wrist circumference in cm"),
+                    "forearmCm" to prop("number", "Forearm circumference in cm"),
+                    "skinfoldChestMm" to prop("number", "Chest skinfold in mm"),
+                    "skinfoldAbdomenMm" to prop("number", "Abdomen skinfold in mm"),
+                    "skinfoldThighMm" to prop("number", "Thigh skinfold in mm"),
+                    "skinfoldTricepsMm" to prop("number", "Triceps skinfold in mm"),
+                    "skinfoldSuprailiacMm" to prop("number", "Suprailiac skinfold in mm"),
+                    "skinfoldMidaxillaryMm" to prop("number", "Midaxillary skinfold in mm"),
+                    "skinfoldSubscapularMm" to prop("number", "Subscapular skinfold in mm"),
+                    "referenceBodyFatPercent" to prop("number", "Reference scan body fat % (DEXA/InBody/BodPod)"),
+                    "referenceBodyFatSource" to prop("string", "Reference scan source (e.g., DEXA, InBody, BodPod)"),
+                    "bloodType" to prop("string", "Blood type"),
+                    "allergiesSummary" to prop("string", "Allergies summary"),
+                    "conditionsSummary" to prop("string", "Conditions summary"),
+                    "surgeriesHistory" to prop("string", "Surgeries or procedures history"),
+                    "familyHistory" to prop("string", "Family history"),
+                ),
+            ),
+        ),
     )
 
     suspend fun invoke(
@@ -275,6 +318,8 @@ class ToolInvoker(
                 "get_anatomical_history" -> execGetAnatomicalHistory(arguments)
                 "list_clinical_episodes" -> execListClinicalEpisodes(arguments)
                 "propose_document_classification" -> execProposeDocumentClassification(principal, arguments)
+                "get_body_composition_history" -> execGetBodyCompositionHistory(arguments)
+                "propose_profile_update" -> execProposeProfileUpdate(principal, arguments)
                 else -> throw IllegalArgumentException("Unsupported tool")
             }
             val elapsed = (clock.nowMillis() - started).coerceAtLeast(0)
@@ -506,6 +551,153 @@ class ToolInvoker(
             summary = listOf(dosage, schedule).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { name },
             payloadJson = payload,
             payloadHash = sha256Hex(payload),
+            createdAt = now,
+            expiresAt = now + 24 * 60 * 60 * 1000L,
+            status = ProposalStatus.PENDING,
+        )
+        proposalRepository.createProposal(proposal)
+        return JSONObject()
+            .put("proposalId", proposal.id.value)
+            .put("status", ProposalStatus.PENDING.name)
+            .put("requiresLocalConfirmation", true)
+    }
+
+    private suspend fun execGetBodyCompositionHistory(args: JSONObject): JSONObject {
+        val limit = args.optInt("limit", 30).coerceIn(1, 60)
+        val snapshots = healthRepository.listBodyCompositionHistory(limit)
+        val arr = JSONArray()
+        for (s in snapshots) {
+            arr.put(
+                JSONObject()
+                    .put("id", s.id)
+                    .put("recordedAt", s.recordedAt)
+                    .put("weightKg", s.weightKg)
+                    .put("waistCm", s.waistCm)
+                    .put("neckCm", s.neckCm)
+                    .put("hipCm", s.hipCm)
+                    .put("wristCm", s.wristCm)
+                    .put("forearmCm", s.forearmCm)
+                    .put("bodyFatPercent", s.bodyFatPercent)
+                    .put("bodyFatMethod", s.bodyFatMethod)
+                    .put("leanBodyMassKg", s.leanBodyMassKg)
+                    .put("fatMassKg", s.fatMassKg)
+                    .put("ffmi", s.ffmi)
+                    .put("source", s.source),
+            )
+        }
+        val deltas = JSONObject()
+        if (snapshots.size >= 2) {
+            val latest = snapshots.first()
+            val earliest = snapshots.last()
+            if (latest.weightKg != null && earliest.weightKg != null) {
+                deltas.put("weightKgDelta", ((latest.weightKg!! - earliest.weightKg!!) * 10.0).toLong() / 10.0)
+            }
+            if (latest.waistCm != null && earliest.waistCm != null) {
+                deltas.put("waistCmDelta", ((latest.waistCm!! - earliest.waistCm!!) * 10.0).toLong() / 10.0)
+            }
+            if (latest.bodyFatPercent != null && earliest.bodyFatPercent != null) {
+                deltas.put("bodyFatPercentDelta", ((latest.bodyFatPercent!! - earliest.bodyFatPercent!!) * 10.0).toLong() / 10.0)
+            }
+            if (latest.leanBodyMassKg != null && earliest.leanBodyMassKg != null) {
+                deltas.put("leanBodyMassKgDelta", ((latest.leanBodyMassKg!! - earliest.leanBodyMassKg!!) * 10.0).toLong() / 10.0)
+            }
+        }
+        return JSONObject()
+            .put("count", snapshots.size)
+            .put("snapshots", arr)
+            .put("deltas", deltas)
+    }
+
+    private suspend fun execProposeProfileUpdate(principal: Principal, args: JSONObject): JSONObject {
+        val current = healthRepository.getHealthProfile()
+        val payload = JSONObject()
+        val changesArr = JSONArray()
+        val summaryParts = mutableListOf<String>()
+
+        fun recordChange(key: String, label: String, before: String, after: String, unit: String) {
+            changesArr.put(
+                JSONObject()
+                    .put("field", key)
+                    .put("label", label)
+                    .put("before", before)
+                    .put("after", after)
+                    .put("unit", unit),
+            )
+            val suffix = if (unit.isNotBlank()) " $unit" else ""
+            summaryParts += "$label: $after$suffix"
+        }
+
+        fun optNum(key: String, label: String, unit: String, currentVal: Double?, range: ClosedFloatingPointRange<Double>) {
+            if (!args.has(key) || args.isNull(key)) return
+            val v = args.optDouble(key, Double.NaN)
+            require(v.isFinite() && v in range) { "$key out of range" }
+            payload.put(key, v)
+            val before = currentVal?.let { String.format(Locale.US, "%.1f", it) } ?: "—"
+            val after = String.format(Locale.US, "%.1f", v)
+            recordChange(key, label, before, after, unit)
+        }
+
+        if (args.has("sex") && !args.isNull("sex")) {
+            val rawSex = args.getString("sex").trim().uppercase(Locale.US)
+            val parsedSex = runCatching { org.opensanum.domain.health.BiologicalSex.valueOf(rawSex) }.getOrNull()
+                ?: throw IllegalArgumentException("Invalid sex")
+            payload.put("sex", parsedSex.name)
+            recordChange("sex", "Sex", current.sex.name, parsedSex.name, "")
+        }
+        if (args.has("ageYears") && !args.isNull("ageYears")) {
+            val age = args.getInt("ageYears")
+            require(age in 1..120) { "ageYears out of range" }
+            payload.put("ageYears", age)
+            recordChange("ageYears", "Age", current.ageYears?.toString() ?: "—", age.toString(), "yr")
+        }
+        optNum("heightCm", "Height", "cm", current.heightCm, 40.0..260.0)
+        optNum("weightKg", "Weight", "kg", current.weightKg, 10.0..400.0)
+        optNum("waistCm", "Waist", "cm", current.waistCm, 40.0..220.0)
+        optNum("neckCm", "Neck", "cm", current.neckCm, 20.0..80.0)
+        optNum("hipCm", "Hip", "cm", current.hipCm, 50.0..220.0)
+        optNum("wristCm", "Wrist", "cm", current.wristCm, 10.0..30.0)
+        optNum("forearmCm", "Forearm", "cm", current.forearmCm, 15.0..55.0)
+        optNum("skinfoldChestMm", "Chest skinfold", "mm", current.skinfoldChestMm, 2.0..100.0)
+        optNum("skinfoldAbdomenMm", "Abdomen skinfold", "mm", current.skinfoldAbdomenMm, 2.0..100.0)
+        optNum("skinfoldThighMm", "Thigh skinfold", "mm", current.skinfoldThighMm, 2.0..100.0)
+        optNum("skinfoldTricepsMm", "Triceps skinfold", "mm", current.skinfoldTricepsMm, 2.0..100.0)
+        optNum("skinfoldSuprailiacMm", "Suprailiac skinfold", "mm", current.skinfoldSuprailiacMm, 2.0..100.0)
+        optNum("skinfoldMidaxillaryMm", "Midaxillary skinfold", "mm", current.skinfoldMidaxillaryMm, 2.0..100.0)
+        optNum("skinfoldSubscapularMm", "Subscapular skinfold", "mm", current.skinfoldSubscapularMm, 2.0..100.0)
+        optNum("referenceBodyFatPercent", "Reference body fat", "%", current.referenceBodyFatPercent, 2.0..70.0)
+
+        if (args.has("referenceBodyFatSource") && !args.isNull("referenceBodyFatSource")) {
+            val src = args.getString("referenceBodyFatSource").trim().take(32)
+            if (src.isNotBlank()) {
+                payload.put("referenceBodyFatSource", src)
+                recordChange("referenceBodyFatSource", "Reference source", current.referenceBodyFatSource.ifBlank { "—" }, src, "")
+            }
+        }
+        fun optStr(key: String, label: String, currentStr: String, maxLen: Int) {
+            if (!args.has(key) || args.isNull(key)) return
+            val s = args.getString(key).trim().take(maxLen)
+            payload.put(key, s)
+            recordChange(key, label, currentStr.ifBlank { "—" }, s.ifBlank { "—" }, "")
+        }
+        optStr("bloodType", "Blood type", current.bloodType, 16)
+        optStr("allergiesSummary", "Allergies", current.allergiesSummary, 400)
+        optStr("conditionsSummary", "Conditions", current.conditionsSummary, 400)
+        optStr("surgeriesHistory", "Surgeries", current.surgeriesHistory, 400)
+        optStr("familyHistory", "Family history", current.familyHistory, 400)
+
+        require(changesArr.length() > 0) { "At least one profile field is required" }
+        payload.put("changes", changesArr)
+
+        val now = clock.nowMillis()
+        val payloadStr = payload.toString()
+        val proposal = PendingProposal(
+            id = ProposalId.random(),
+            principalLabel = principalLabel(principal),
+            kind = ProposalKind.PROFILE_UPDATE,
+            title = summaryParts.take(2).joinToString(" · "),
+            summary = summaryParts.joinToString(", "),
+            payloadJson = payloadStr,
+            payloadHash = sha256Hex(payloadStr),
             createdAt = now,
             expiresAt = now + 24 * 60 * 60 * 1000L,
             status = ProposalStatus.PENDING,

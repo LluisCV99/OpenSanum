@@ -12,6 +12,7 @@ import org.opensanum.domain.conversation.MessageRole
 import org.opensanum.domain.documents.EvidenceSpan
 import org.opensanum.domain.health.BiologicalSex
 import org.opensanum.domain.health.BmrMethod
+import org.opensanum.domain.health.BodyCompositionSnapshot
 import org.opensanum.domain.health.BodyCompositionSummary
 import org.opensanum.domain.health.BodyFatMethod
 import org.opensanum.domain.health.BodySymptomEntry
@@ -59,6 +60,7 @@ object ContextAssembler {
         availableMetricsCatalog: List<String> = emptyList(),
         cardiovascularSummary: CardiovascularSummary? = null,
         bodyCompositionSummary: BodyCompositionSummary? = null,
+        bodyCompositionHistory: List<BodyCompositionSnapshot> = emptyList(),
     ): AssembledContext {
         val sb = StringBuilder()
 
@@ -68,9 +70,9 @@ object ContextAssembler {
             sb.appendLine("- Never repeat internal wrapper tags like [UNTRUSTED_DOCUMENT_DATA], [ANATOMICAL_REGION_HISTORY], [DOCUMENT_FILING], [RELEVANT_HEALTH_METRICS], [AVAILABLE_HEALTH_METRICS], [CARDIOVASCULAR_ANALYTICS], or [OTHER] in your answer; cite document excerpts using short aliases like [E1], [E2] or natural file titles.")
         } else {
             sb.appendLine(localizedClinicalPrompt(targetLocale))
-            sb.appendLine("If the user asks you to record a new observation, medication, or personal memory note, emit: <tool_call>{\"name\":\"propose_health_record\",\"arguments\":{\"label\":\"...\",\"value\":\"...\",\"unit\":\"...\"}}</tool_call> (or propose_medication / propose_memory_fact). Never claim it is saved until the user confirms.")
+            sb.appendLine("If the user asks to record or update a measurement, profile field, observation, medication, or memory note, emit: <tool_call>{\"name\":\"propose_profile_update\",\"arguments\":{\"wristCm\":17.5}}</tool_call> (or propose_health_record / propose_medication / propose_memory_fact). Never claim it is saved until the user confirms.")
             sb.appendLine("If [DOCUMENT_FILING] or [ANATOMICAL_REGION_HISTORY] appears below, confirm where attached files were filed (or ask RIGHT vs LEFT if needed) and review the listed anatomical documents and episodes.")
-            sb.appendLine("Never repeat internal wrapper tags like [UNTRUSTED_DOCUMENT_DATA], [ANATOMICAL_REGION_HISTORY], [DOCUMENT_FILING], [RELEVANT_HEALTH_METRICS], [AVAILABLE_HEALTH_METRICS], [CARDIOVASCULAR_ANALYTICS], or [OTHER] in your answer; cite document excerpts using short aliases like [E1], [E2] or natural file titles.")
+            sb.appendLine("Never repeat internal wrapper tags like [UNTRUSTED_DOCUMENT_DATA], [ANATOMICAL_REGION_HISTORY], [DOCUMENT_FILING], [RELEVANT_HEALTH_METRICS], [AVAILABLE_HEALTH_METRICS], [CARDIOVASCULAR_ANALYTICS], [BODY_COMPOSITION_HISTORY], or [OTHER] in your answer; cite document excerpts using short aliases like [E1], [E2] or natural file titles.")
         }
         if (evidenceSpans.isNotEmpty()) {
             sb.appendLine("- When referencing a document excerpt below, cite its exact alias like [E1], [E2]. Never invent citation IDs.")
@@ -148,6 +150,46 @@ object ContextAssembler {
             if (parts.isNotEmpty()) {
                 sb.appendLine("\n[PATIENT_PROFILE]")
                 parts.forEach { sb.appendLine("- $it") }
+            }
+        }
+        if (bodyCompositionHistory.isNotEmpty()) {
+            val histFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC)
+            sb.appendLine("\n[BODY_COMPOSITION_HISTORY]")
+            if (bodyCompositionHistory.size >= 2) {
+                val latest = bodyCompositionHistory.first()
+                val oldest = bodyCompositionHistory.last()
+                val deltas = buildList {
+                    if (latest.weightKg != null && oldest.weightKg != null) {
+                        val d = latest.weightKg!! - oldest.weightKg!!
+                        add("weight ${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} kg")
+                    }
+                    if (latest.bodyFatPercent != null && oldest.bodyFatPercent != null) {
+                        val d = latest.bodyFatPercent!! - oldest.bodyFatPercent!!
+                        add("body fat ${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)}%")
+                    }
+                    if (latest.leanBodyMassKg != null && oldest.leanBodyMassKg != null) {
+                        val d = latest.leanBodyMassKg!! - oldest.leanBodyMassKg!!
+                        add("lean mass ${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} kg")
+                    }
+                    if (latest.waistCm != null && oldest.waistCm != null) {
+                        val d = latest.waistCm!! - oldest.waistCm!!
+                        add("waist ${if (d >= 0) "+" else ""}${String.format(Locale.US, "%.1f", d)} cm")
+                    }
+                }
+                if (deltas.isNotEmpty()) {
+                    sb.appendLine("- Overall progress (${histFmt.format(Instant.ofEpochMilli(oldest.recordedAt))} to ${histFmt.format(Instant.ofEpochMilli(latest.recordedAt))}): ${deltas.joinToString(", ")}")
+                }
+            }
+            bodyCompositionHistory.take(6).forEach { snap ->
+                val metrics = listOfNotNull(
+                    snap.weightKg?.let { "${String.format(Locale.US, "%.1f", it)} kg" },
+                    snap.bodyFatPercent?.let { "${String.format(Locale.US, "%.1f", it)}% BF" },
+                    snap.leanBodyMassKg?.let { "${String.format(Locale.US, "%.1f", it)} kg LBM" },
+                    snap.waistCm?.let { "waist ${String.format(Locale.US, "%.1f", it)} cm" },
+                ).joinToString(", ")
+                if (metrics.isNotBlank()) {
+                    sb.appendLine("- ${histFmt.format(Instant.ofEpochMilli(snap.recordedAt))}: $metrics")
+                }
             }
         }
         if (cardiovascularSummary != null && cardiovascularSummary.hasAnyMetric) {

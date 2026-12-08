@@ -146,7 +146,25 @@ enum class ProposalKind {
     MEMORY_FACT,
     DOCUMENT_TAG,
     DOCUMENT_CLASSIFICATION,
+    PROFILE_UPDATE,
 }
+
+data class BodyCompositionSnapshot(
+    val id: String,
+    val recordedAt: Long,
+    val weightKg: Double? = null,
+    val waistCm: Double? = null,
+    val neckCm: Double? = null,
+    val hipCm: Double? = null,
+    val wristCm: Double? = null,
+    val forearmCm: Double? = null,
+    val bodyFatPercent: Double? = null,
+    val bodyFatMethod: String = "",
+    val leanBodyMassKg: Double? = null,
+    val fatMassKg: Double? = null,
+    val ffmi: Double? = null,
+    val source: String = "profile",
+)
 
 enum class ProposalStatus {
     PENDING,
@@ -180,6 +198,10 @@ interface HealthRepository {
     suspend fun upsertImportedObservations(entries: List<HealthObservation>)
     suspend fun deleteObservation(id: ObservationId)
     suspend fun deleteImportedBySourcePrefix(prefix: String): Int
+
+    suspend fun listBodyCompositionHistory(limit: Int = 90): List<BodyCompositionSnapshot> = emptyList()
+    suspend fun recordBodyCompositionSnapshot(snapshot: BodyCompositionSnapshot) {}
+    suspend fun deleteBodyCompositionSnapshot(id: String) {}
 
     suspend fun listMedications(): List<MedicationRecord>
     suspend fun upsertMedication(record: MedicationRecord)

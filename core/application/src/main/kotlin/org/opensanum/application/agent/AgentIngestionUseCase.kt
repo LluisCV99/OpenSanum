@@ -1,6 +1,7 @@
 package org.opensanum.application.agent
 
 import java.security.MessageDigest
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 import org.opensanum.application.inference.GenerationCoordinator
@@ -38,6 +39,9 @@ import org.opensanum.domain.conversation.MessageRole
 import org.opensanum.domain.documents.DocumentIndexPort
 import org.opensanum.domain.documents.DocumentRepository
 import org.opensanum.domain.documents.HealthDocument
+import org.opensanum.domain.health.BiologicalSex
+import org.opensanum.domain.health.BodyCompositionCalculator
+import org.opensanum.domain.health.BodyCompositionSnapshot
 import org.opensanum.domain.health.HealthRepository
 import org.opensanum.domain.health.MedicationRecord
 import org.opensanum.domain.health.MedicationStatus
@@ -67,12 +71,19 @@ class ProposalConfirmationService(
         val json = JSONObject(proposal.payloadJson)
         when (proposal.kind) {
             ProposalKind.HEALTH_OBSERVATION -> {
+                val label = json.getString("label")
+                val rawValue = json.getString("value")
                 healthRepository.addManualObservation(
-                    label = json.getString("label"),
-                    rawValue = json.getString("value"),
+                    label = label,
+                    rawValue = rawValue,
                     unit = json.optString("unit", ""),
                     referenceRange = json.optString("referenceRange", ""),
                 )
+                maybeSyncObservationToProfile(label, rawValue, now, proposal.principalLabel)
+            }
+
+            ProposalKind.PROFILE_UPDATE -> {
+                applyProfileUpdate(json, now, proposal.principalLabel)
             }
 
             ProposalKind.MEDICATION -> {
@@ -218,6 +229,145 @@ class ProposalConfirmationService(
             }
         }
         proposalRepository.updateProposalStatus(proposal.id, ProposalStatus.CONFIRMED)
+    }
+
+    private suspend fun applyProfileUpdate(json: JSONObject, now: Long, source: String) {
+        val current = healthRepository.getHealthProfile()
+        fun optNum(key: String, existing: Double?, range: ClosedFloatingPointRange<Double>): Double? {
+            if (!json.has(key) || json.isNull(key)) return existing
+            val v = json.optDouble(key, Double.NaN)
+            return if (v.isFinite() && v in range) v else existing
+        }
+
+        val updatedSex = if (json.has("sex") && !json.isNull("sex")) {
+            runCatching { BiologicalSex.valueOf(json.getString("sex")) }.getOrDefault(current.sex)
+        } else {
+            current.sex
+        }
+        val updatedAge = if (json.has("ageYears") && !json.isNull("ageYears")) {
+            json.optInt("ageYears", -1).takeIf { it in 1..120 } ?: current.ageYears
+        } else {
+            current.ageYears
+        }
+
+        val preRefUpdated = current.copy(
+            sex = updatedSex,
+            ageYears = updatedAge,
+            heightCm = optNum("heightCm", current.heightCm, 40.0..260.0),
+            weightKg = optNum("weightKg", current.weightKg, 10.0..400.0),
+            waistCm = optNum("waistCm", current.waistCm, 40.0..220.0),
+            neckCm = optNum("neckCm", current.neckCm, 20.0..80.0),
+            hipCm = optNum("hipCm", current.hipCm, 50.0..220.0),
+            wristCm = optNum("wristCm", current.wristCm, 10.0..30.0),
+            forearmCm = optNum("forearmCm", current.forearmCm, 15.0..55.0),
+            skinfoldChestMm = optNum("skinfoldChestMm", current.skinfoldChestMm, 2.0..100.0),
+            skinfoldAbdomenMm = optNum("skinfoldAbdomenMm", current.skinfoldAbdomenMm, 2.0..100.0),
+            skinfoldThighMm = optNum("skinfoldThighMm", current.skinfoldThighMm, 2.0..100.0),
+            skinfoldTricepsMm = optNum("skinfoldTricepsMm", current.skinfoldTricepsMm, 2.0..100.0),
+            skinfoldSuprailiacMm = optNum("skinfoldSuprailiacMm", current.skinfoldSuprailiacMm, 2.0..100.0),
+            skinfoldMidaxillaryMm = optNum("skinfoldMidaxillaryMm", current.skinfoldMidaxillaryMm, 2.0..100.0),
+            skinfoldSubscapularMm = optNum("skinfoldSubscapularMm", current.skinfoldSubscapularMm, 2.0..100.0),
+            bloodType = if (json.has("bloodType") && !json.isNull("bloodType")) json.optString("bloodType", current.bloodType).take(16) else current.bloodType,
+            allergiesSummary = if (json.has("allergiesSummary") && !json.isNull("allergiesSummary")) json.optString("allergiesSummary", current.allergiesSummary).take(400) else current.allergiesSummary,
+            conditionsSummary = if (json.has("conditionsSummary") && !json.isNull("conditionsSummary")) json.optString("conditionsSummary", current.conditionsSummary).take(400) else current.conditionsSummary,
+            surgeriesHistory = if (json.has("surgeriesHistory") && !json.isNull("surgeriesHistory")) json.optString("surgeriesHistory", current.surgeriesHistory).take(400) else current.surgeriesHistory,
+            familyHistory = if (json.has("familyHistory") && !json.isNull("familyHistory")) json.optString("familyHistory", current.familyHistory).take(400) else current.familyHistory,
+            updatedAt = now,
+        )
+
+        val newRefBf = optNum("referenceBodyFatPercent", current.referenceBodyFatPercent, 2.0..70.0)
+        val newRefSrc = if (json.has("referenceBodyFatSource") && !json.isNull("referenceBodyFatSource")) {
+            json.optString("referenceBodyFatSource", current.referenceBodyFatSource).trim().take(32)
+        } else {
+            current.referenceBodyFatSource
+        }
+        val baseline = if (json.has("referenceBodyFatPercent") && newRefBf != null) {
+            val obs = healthRepository.listObservations()
+            BodyCompositionCalculator.calculate(
+                preRefUpdated.copy(referenceBodyFatPercent = null, referenceBaselineEstimatePercent = null),
+                obs,
+                now,
+            ).bodyFatPercent
+        } else {
+            current.referenceBaselineEstimatePercent
+        }
+
+        val finalProfile = preRefUpdated.copy(
+            referenceBodyFatPercent = newRefBf,
+            referenceBodyFatSource = newRefSrc,
+            referenceBaselineEstimatePercent = baseline,
+        )
+        healthRepository.upsertHealthProfile(finalProfile)
+
+        val bodyKeys = setOf(
+            "heightCm", "weightKg", "waistCm", "neckCm", "hipCm", "wristCm", "forearmCm",
+            "skinfoldChestMm", "skinfoldAbdomenMm", "skinfoldThighMm", "skinfoldTricepsMm",
+            "skinfoldSuprailiacMm", "skinfoldMidaxillaryMm", "skinfoldSubscapularMm",
+            "referenceBodyFatPercent",
+        )
+        if (bodyKeys.any { json.has(it) && !json.isNull(it) }) {
+            recordProfileSnapshot(finalProfile, now, source)
+        }
+    }
+
+    private suspend fun maybeSyncObservationToProfile(label: String, rawValue: String, now: Long, source: String) {
+        val numeric = Regex("""[-+]?\d+(?:[.,]\d+)?""").find(rawValue)?.value
+            ?.replace(',', '.')?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return
+        val lower = label.lowercase(Locale.US)
+        val current = healthRepository.getHealthProfile()
+        var changed = false
+        val updated = when {
+            ("wrist" in lower || "canell" in lower || "muneca" in lower || "muñeca" in lower || "poignet" in lower || "handgelenk" in lower || "polso" in lower || "pulso" in lower) && numeric in 10.0..30.0 -> {
+                changed = true; current.copy(wristCm = numeric, updatedAt = now)
+            }
+            ("forearm" in lower || "avantbra" in lower || "antebraz" in lower || "avant-bras" in lower || "unterarm" in lower || "avambraccio" in lower) && numeric in 15.0..55.0 -> {
+                changed = true; current.copy(forearmCm = numeric, updatedAt = now)
+            }
+            ("waist" in lower || "cintura" in lower || "taille" in lower || "vita" in lower) && numeric in 40.0..220.0 -> {
+                changed = true; current.copy(waistCm = numeric, updatedAt = now)
+            }
+            ("neck" in lower || "coll" in lower || "cuello" in lower || "cou" in lower || "hals" in lower || "collo" in lower || "pesco" in lower) && numeric in 20.0..80.0 -> {
+                changed = true; current.copy(neckCm = numeric, updatedAt = now)
+            }
+            ("hip" in lower || "maluc" in lower || "cadera" in lower || "hanche" in lower || "huft" in lower || "fianch" in lower || "quadril" in lower) && numeric in 50.0..220.0 -> {
+                changed = true; current.copy(hipCm = numeric, updatedAt = now)
+            }
+            ("weight" in lower || "pes" == lower || "peso" in lower || "poids" in lower || "gewicht" in lower) && numeric in 10.0..400.0 -> {
+                changed = true; current.copy(weightKg = numeric, updatedAt = now)
+            }
+            ("height" in lower || "alcada" in lower || "alçada" in lower || "altura" in lower || "estatura" in lower || "grosse" in lower) && numeric in 40.0..260.0 -> {
+                changed = true; current.copy(heightCm = numeric, updatedAt = now)
+            }
+            else -> current
+        }
+        if (changed) {
+            healthRepository.upsertHealthProfile(updated)
+            recordProfileSnapshot(updated, now, source)
+        }
+    }
+
+    private suspend fun recordProfileSnapshot(profile: org.opensanum.domain.health.UserHealthProfile, now: Long, source: String) {
+        val obs = healthRepository.listObservations()
+        val summary = BodyCompositionCalculator.calculate(profile, obs, now)
+        if (!summary.hasAnyMetric && profile.weightKg == null) return
+        healthRepository.recordBodyCompositionSnapshot(
+            BodyCompositionSnapshot(
+                id = java.util.UUID.randomUUID().toString(),
+                recordedAt = now,
+                weightKg = profile.weightKg,
+                waistCm = profile.waistCm,
+                neckCm = profile.neckCm,
+                hipCm = profile.hipCm,
+                wristCm = profile.wristCm,
+                forearmCm = profile.forearmCm,
+                bodyFatPercent = summary.bodyFatPercent,
+                bodyFatMethod = summary.bodyFatMethod?.name.orEmpty(),
+                leanBodyMassKg = summary.leanBodyMassKg,
+                fatMassKg = summary.fatMassKg,
+                ffmi = summary.ffmi,
+                source = source,
+            ),
+        )
     }
 
     suspend fun confirmAll(proposals: List<PendingProposal>) {

@@ -600,4 +600,28 @@
     <string name="help_acwr_what">Le ratio Charge aiguë:chronique compare votre charge des 7 derniers jours à votre moyenne des 28 derniers jours.</string>
     <string name="help_acwr_read">0,80–1,30 est la zone optimale. &lt;0,80 Sous-charge · 1,31–1,50 Prudence · &gt;1,50 Surcharge.</string>
     <string name="help_acwr_tip">Augmentez l\'effort progressivement pour garder la charge sur 7j sous ~1,3× votre habitude sur 28j.</string>
+    <string name="region_ask_ai_prompt">Résume l\'historique médical de la région \'%1$s\' (%2$d documents).</string>
+    <string name="proposal_show_details">Afficher les détails</string>
+    <string name="proposal_hide_details">Masquer les détails</string>
+    <string name="proposal_review_title">Confirmations en attente</string>
+    <string name="proposal_kind_profile">Profil</string>
+    <string name="proposal_kind_observation">Observation</string>
+    <string name="proposal_kind_medication">Médicament</string>
+    <string name="proposal_kind_memory">Mémoire</string>
+    <string name="proposal_kind_document">Document</string>
+    <string name="proposal_detail_source">Source</string>
+    <string name="proposal_detail_value">Valeur</string>
+    <string name="proposal_detail_dosage">Dosage</string>
+    <string name="proposal_detail_schedule">Posologie</string>
+    <string name="proposal_detail_category">Catégorie</string>
+    <string name="proposal_detail_content">Contenu</string>
+    <string name="body_comp_history_title">Historique et évolution</string>
+    <string name="body_comp_history_count">%1$d</string>
+    <string name="body_comp_history_empty">Enregistrez vos mesures ou demandez à l\'assistant de les noter pour suivre votre évolution.</string>
+    <string name="body_comp_history_delta_summary">Progrès : %1$s</string>
+    <string name="body_comp_history_tab_bf" formatted="false">% graisse</string>
+    <string name="body_comp_history_tab_weight">Poids</string>
+    <string name="body_comp_history_tab_lean">Masse maigre</string>
+    <string name="body_comp_history_tab_waist">Taille</string>
+    <string name="body_comp_history_delete_cd">Supprimer l\'entrée</string>
 </resources>

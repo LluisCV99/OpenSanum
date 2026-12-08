@@ -247,6 +247,26 @@ internal class OpenSanumDatabase(private val context: Context) :
                 updated_at INTEGER NOT NULL
             )""",
         )
+
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS body_composition_history (
+                id TEXT PRIMARY KEY NOT NULL,
+                recorded_at INTEGER NOT NULL,
+                weight_kg REAL,
+                waist_cm REAL,
+                neck_cm REAL,
+                hip_cm REAL,
+                wrist_cm REAL,
+                forearm_cm REAL,
+                body_fat_pct REAL,
+                body_fat_method TEXT NOT NULL DEFAULT '',
+                lean_mass_kg REAL,
+                fat_mass_kg REAL,
+                ffmi REAL,
+                source TEXT NOT NULL DEFAULT 'profile'
+            )""",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_body_comp_history_time ON body_composition_history(recorded_at DESC)")
     }
 
     private fun createAnatomyAndEpisodeTables(db: SQLiteDatabase) {
@@ -365,6 +385,27 @@ internal class OpenSanumDatabase(private val context: Context) :
         if (oldVersion < 6) {
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_obs_time ON health_observations(observed_at DESC, id DESC)")
             db.execSQL("DELETE FROM health_observations WHERE source LIKE 'health-connect:%' AND code IN ('steps', 'energy_burned')")
+        }
+        if (oldVersion < 7) {
+            db.execSQL(
+                """CREATE TABLE IF NOT EXISTS body_composition_history (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    recorded_at INTEGER NOT NULL,
+                    weight_kg REAL,
+                    waist_cm REAL,
+                    neck_cm REAL,
+                    hip_cm REAL,
+                    wrist_cm REAL,
+                    forearm_cm REAL,
+                    body_fat_pct REAL,
+                    body_fat_method TEXT NOT NULL DEFAULT '',
+                    lean_mass_kg REAL,
+                    fat_mass_kg REAL,
+                    ffmi REAL,
+                    source TEXT NOT NULL DEFAULT 'profile'
+                )""",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_body_comp_history_time ON body_composition_history(recorded_at DESC)")
         }
     }
 
@@ -539,6 +580,6 @@ internal class OpenSanumDatabase(private val context: Context) :
 
     companion object {
         const val DB_NAME = "opensanum.db"
-        const val DB_VERSION = 6
+        const val DB_VERSION = 7
     }
 }

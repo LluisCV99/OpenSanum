@@ -141,6 +141,7 @@ import org.opensanum.domain.common.MedicationId
 import org.opensanum.domain.common.MemoryId
 import org.opensanum.domain.health.BiologicalSex
 import org.opensanum.domain.health.BodyCompositionCalculator
+import org.opensanum.domain.health.BodyCompositionSnapshot
 import org.opensanum.domain.health.BodyFatMethodPreference
 import org.opensanum.domain.health.BodyRegion
 import org.opensanum.domain.health.BodySymptomEntry
@@ -156,6 +157,7 @@ import org.opensanum.domain.health.VerificationStatus
 @Composable
 internal fun HealthScreen(
     container: OpenSanumContainer,
+    dataRevision: Int = 0,
     onOpenRegionInAtlas: (AnatomicalNodeId, Laterality) -> Unit = { _, _ -> },
     onAskAssistant: (String) -> Unit = {},
 ) {
@@ -175,6 +177,7 @@ internal fun HealthScreen(
     var proposals by remember { mutableStateOf<List<PendingProposal>>(emptyList()) }
     var profile by remember { mutableStateOf(UserHealthProfile()) }
     var bodySymptoms by remember { mutableStateOf<List<BodySymptomEntry>>(emptyList()) }
+    var bodyCompHistory by remember { mutableStateOf<List<BodyCompositionSnapshot>>(emptyList()) }
     var memoryOptIn by remember { mutableStateOf(container.preferences.memoryOptIn) }
     var selectedChartLabel by remember { mutableStateOf<String?>(null) }
     var showAddSheet by remember { mutableStateOf(false) }
@@ -211,6 +214,7 @@ internal fun HealthScreen(
         val propDeferred = async { container.healthRepo.listPendingProposals(System.currentTimeMillis()) }
         val profDeferred = async { container.healthRepo.getHealthProfile() }
         val sympDeferred = async { container.healthRepo.listBodySymptoms() }
+        val histDeferred = async { container.healthRepo.listBodyCompositionHistory() }
 
         observations = obsDeferred.await()
         medications = medsDeferred.await()
@@ -218,12 +222,17 @@ internal fun HealthScreen(
         proposals = propDeferred.await()
         profile = profDeferred.await()
         bodySymptoms = sympDeferred.await()
+        bodyCompHistory = histDeferred.await()
         if (selectedChartLabel == null) {
             selectedChartLabel = observations.firstOrNull { it.numericValue != null }?.label
         }
     }
 
     val healthAvailable = remember { container.healthConnectImporter.available() }
+
+    LaunchedEffect(dataRevision) {
+        reload()
+    }
 
     LaunchedEffect(Unit) {
         reload()
@@ -1233,36 +1242,69 @@ internal fun HealthScreen(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         scope.launch {
-                            container.healthRepo.upsertHealthProfile(
-                                UserHealthProfile(
-                                    sex = editSex,
-                                    ageYears = editAge.toIntOrNull()?.takeIf { it in 1..120 },
-                                    heightCm = editHeight.replace(',', '.').toDoubleOrNull()?.takeIf { it in 40.0..260.0 },
-                                    weightKg = editWeight.replace(',', '.').toDoubleOrNull()?.takeIf { it in 10.0..400.0 },
-                                    waistCm = editWaist.replace(',', '.').toDoubleOrNull()?.takeIf { it in 40.0..220.0 },
-                                    neckCm = editNeck.replace(',', '.').toDoubleOrNull()?.takeIf { it in 20.0..80.0 },
-                                    hipCm = editHip.replace(',', '.').toDoubleOrNull()?.takeIf { it in 50.0..220.0 },
-                                    wristCm = parsedWrist,
-                                    forearmCm = parsedForearm,
-                                    skinfoldChestMm = parsedSfChest,
-                                    skinfoldAbdomenMm = parsedSfAbdomen,
-                                    skinfoldThighMm = parsedSfThigh,
-                                    skinfoldTricepsMm = parsedSfTriceps,
-                                    skinfoldSuprailiacMm = parsedSfSuprailiac,
-                                    skinfoldMidaxillaryMm = parsedSfMidaxillary,
-                                    skinfoldSubscapularMm = parsedSfSubscapular,
-                                    referenceBodyFatPercent = parsedRefBf,
-                                    referenceBodyFatSource = if (parsedRefBf != null) editRefSource.trim().ifBlank { "DEXA" } else "",
-                                    referenceBaselineEstimatePercent = if (parsedRefBf != null) (editRefBaseline ?: liveUncalibratedSummary.bodyFatPercent) else null,
-                                    preferredBodyFatMethod = profile.preferredBodyFatMethod,
-                                    bloodType = editBlood.trim(),
-                                    allergiesSummary = editAllergies.trim(),
-                                    conditionsSummary = editConditions.trim(),
-                                    surgeriesHistory = editSurgeries.trim(),
-                                    familyHistory = editFamily.trim(),
-                                    updatedAt = System.currentTimeMillis(),
-                                ),
+                            val nowMs = System.currentTimeMillis()
+                            val savedProfile = UserHealthProfile(
+                                sex = editSex,
+                                ageYears = editAge.toIntOrNull()?.takeIf { it in 1..120 },
+                                heightCm = editHeight.replace(',', '.').toDoubleOrNull()?.takeIf { it in 40.0..260.0 },
+                                weightKg = editWeight.replace(',', '.').toDoubleOrNull()?.takeIf { it in 10.0..400.0 },
+                                waistCm = editWaist.replace(',', '.').toDoubleOrNull()?.takeIf { it in 40.0..220.0 },
+                                neckCm = editNeck.replace(',', '.').toDoubleOrNull()?.takeIf { it in 20.0..80.0 },
+                                hipCm = editHip.replace(',', '.').toDoubleOrNull()?.takeIf { it in 50.0..220.0 },
+                                wristCm = parsedWrist,
+                                forearmCm = parsedForearm,
+                                skinfoldChestMm = parsedSfChest,
+                                skinfoldAbdomenMm = parsedSfAbdomen,
+                                skinfoldThighMm = parsedSfThigh,
+                                skinfoldTricepsMm = parsedSfTriceps,
+                                skinfoldSuprailiacMm = parsedSfSuprailiac,
+                                skinfoldMidaxillaryMm = parsedSfMidaxillary,
+                                skinfoldSubscapularMm = parsedSfSubscapular,
+                                referenceBodyFatPercent = parsedRefBf,
+                                referenceBodyFatSource = if (parsedRefBf != null) editRefSource.trim().ifBlank { "DEXA" } else "",
+                                referenceBaselineEstimatePercent = if (parsedRefBf != null) (editRefBaseline ?: liveUncalibratedSummary.bodyFatPercent) else null,
+                                preferredBodyFatMethod = profile.preferredBodyFatMethod,
+                                bloodType = editBlood.trim(),
+                                allergiesSummary = editAllergies.trim(),
+                                conditionsSummary = editConditions.trim(),
+                                surgeriesHistory = editSurgeries.trim(),
+                                familyHistory = editFamily.trim(),
+                                updatedAt = nowMs,
                             )
+                            container.healthRepo.upsertHealthProfile(savedProfile)
+                            val measuresChanged = savedProfile.weightKg != profile.weightKg ||
+                                savedProfile.waistCm != profile.waistCm ||
+                                savedProfile.neckCm != profile.neckCm ||
+                                savedProfile.hipCm != profile.hipCm ||
+                                savedProfile.wristCm != profile.wristCm ||
+                                savedProfile.forearmCm != profile.forearmCm ||
+                                savedProfile.skinfoldChestMm != profile.skinfoldChestMm ||
+                                savedProfile.skinfoldAbdomenMm != profile.skinfoldAbdomenMm ||
+                                savedProfile.skinfoldThighMm != profile.skinfoldThighMm ||
+                                savedProfile.referenceBodyFatPercent != profile.referenceBodyFatPercent
+                            val computedSummary = BodyCompositionCalculator.calculate(savedProfile, observations, nowMs)
+                            if ((measuresChanged || bodyCompHistory.isEmpty()) &&
+                                (computedSummary.hasAnyMetric || savedProfile.weightKg != null)
+                            ) {
+                                container.healthRepo.recordBodyCompositionSnapshot(
+                                    BodyCompositionSnapshot(
+                                        id = java.util.UUID.randomUUID().toString(),
+                                        recordedAt = nowMs,
+                                        weightKg = savedProfile.weightKg,
+                                        waistCm = savedProfile.waistCm,
+                                        neckCm = savedProfile.neckCm,
+                                        hipCm = savedProfile.hipCm,
+                                        wristCm = savedProfile.wristCm,
+                                        forearmCm = savedProfile.forearmCm,
+                                        bodyFatPercent = computedSummary.bodyFatPercent,
+                                        bodyFatMethod = computedSummary.bodyFatMethod?.name.orEmpty(),
+                                        leanBodyMassKg = computedSummary.leanBodyMassKg,
+                                        fatMassKg = computedSummary.fatMassKg,
+                                        ffmi = computedSummary.ffmi,
+                                        source = "profile",
+                                    ),
+                                )
+                            }
                             showEditProfileSheet = false
                             openPrecisionOnProfileEdit = false
                             reload()
@@ -1510,7 +1552,10 @@ internal fun HealthScreen(
                             title = prop.title,
                             summary = prop.summary,
                             sourceLabel = prop.principalLabel,
-                            kindLabel = prop.kind.name,
+                            kindLabel = proposalKindLabel(prop.kind),
+                            details = formatProposalDetails(prop),
+                            showDetailsLabel = stringResource(R.string.proposal_show_details),
+                            hideDetailsLabel = stringResource(R.string.proposal_hide_details),
                             confirmLabel = stringResource(R.string.confirm),
                             rejectLabel = stringResource(R.string.reject),
                             modifier = Modifier.animateItem(),
@@ -1692,6 +1737,7 @@ internal fun HealthScreen(
                             BodyCompositionCard(
                                 profile = profile,
                                 observations = observations,
+                                history = bodyCompHistory,
                                 onEditMeasures = {
                                     openPrecisionOnProfileEdit = false
                                     showEditProfileSheet = true
@@ -1712,13 +1758,40 @@ internal fun HealthScreen(
                                         reload()
                                     }
                                 },
+                                onDeleteSnapshot = { id ->
+                                    scope.launch {
+                                        container.healthRepo.deleteBodyCompositionSnapshot(id)
+                                        reload()
+                                    }
+                                },
                                 onLogSnapshot = { bf ->
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     scope.launch {
+                                        val nowMs = System.currentTimeMillis()
                                         container.healthRepo.addManualObservation(
                                             label = "Body Fat",
                                             rawValue = String.format(Locale.US, "%.1f", bf),
                                             unit = "%",
+                                            observedAt = nowMs,
+                                        )
+                                        val computed = BodyCompositionCalculator.calculate(profile, observations, nowMs)
+                                        container.healthRepo.recordBodyCompositionSnapshot(
+                                            BodyCompositionSnapshot(
+                                                id = java.util.UUID.randomUUID().toString(),
+                                                recordedAt = nowMs,
+                                                weightKg = profile.weightKg,
+                                                waistCm = profile.waistCm,
+                                                neckCm = profile.neckCm,
+                                                hipCm = profile.hipCm,
+                                                wristCm = profile.wristCm,
+                                                forearmCm = profile.forearmCm,
+                                                bodyFatPercent = computed.bodyFatPercent ?: bf,
+                                                bodyFatMethod = computed.bodyFatMethod?.name.orEmpty(),
+                                                leanBodyMassKg = computed.leanBodyMassKg,
+                                                fatMassKg = computed.fatMassKg,
+                                                ffmi = computed.ffmi,
+                                                source = "snapshot",
+                                            ),
                                         )
                                         reload()
                                         snackbarHostState.showSnackbar(snapshotSavedMsg)
