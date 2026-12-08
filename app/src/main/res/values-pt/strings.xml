@@ -492,4 +492,72 @@
     <string name="health_connect_sync_all">Ligar e sincronizar tudo</string>
     <string name="health_connect_synced_summary">Sincronizadas %1$d leituras do Health Connect</string>
     <string name="health_connect_granted_count">%1$d / %2$d métricas ativas (FC repouso, HRV, sono, SpO₂, VO₂ max, peso…)</string>
+    <string name="health_help_cd">Guia e tutoriais de saúde</string>
+    <string name="health_help_hub_title">Guia e tutoriais de saúde</string>
+    <string name="health_help_tab_measure">Como medir</string>
+    <string name="health_help_tab_glossary">O que significa cada dado</string>
+    <string name="health_help_how_to_measure_btn">Como se mede?</string>
+    <string name="health_help_what_is">O que é?</string>
+    <string name="health_help_how_to_read">Como interpretar</string>
+    <string name="health_help_how_to_get">Cálculo e dicas</string>
+    <string name="health_help_steps_title">Passo a passo</string>
+    <string name="health_help_mistakes_title">Erros a evitar</string>
+    <string name="health_help_why_title">Porque importa</string>
+    <string name="health_help_open_measure_guide">Abrir guia visual de medição</string>
+    <string name="health_help_ask_ai_metric">Explicar o meu valor com o Assistente</string>
+    <string name="health_help_ask_ai_metric_prompt">Explica-me %1$s de forma simples com base no meu perfil e dados atuais.</string>
+    <string name="health_help_group_body">Composição corporal</string>
+    <string name="health_help_group_cardio">Cardiovascular e recuperação</string>
+    <string name="measure_tab_waist">Cintura</string>
+    <string name="measure_waist_steps">1. Fique de pé relaxado, pés juntos, e expire normalmente.\n2. Passe uma fita métrica flexível horizontalmente à altura do umbigo.\n3. Ajuste sem comprimir a pele.</string>
+    <string name="measure_waist_mistakes">• Não encolha a barriga nem prenda a respiração.\n• Meça de manhã em jejum para manter consistência.</string>
+    <string name="measure_waist_why">A cintura é o indicador mais simples e fiável da gordura visceral.</string>
+    <string name="measure_tab_neck">Pescoço</string>
+    <string name="measure_neck_steps">1. Olhe em frente com os ombros relaxados.\n2. Coloque a fita logo abaixo da laringe (maçã-de-adão).\n3. Deixe a fita ligeiramente inclinada para baixo à frente.</string>
+    <string name="measure_neck_mistakes">• Não levante o queixo nem contraia o pescoço.\n• Não aperte demasiado a fita.</string>
+    <string name="measure_neck_why">Com a cintura e altura, ajuda a fórmula U.S. Navy a distinguir estrutura muscular de gordura.</string>
+    <string name="measure_tab_hip">Quadril</string>
+    <string name="measure_hip_steps">1. Fique direito com os pés juntos.\n2. Passe a fita horizontalmente pela parte mais larga dos glúteos.\n3. Confirme ao espelho que fica bem nivelada.</string>
+    <string name="measure_hip_mistakes">• Não meça por cima de roupa grossa.\n• Evite o osso pélvico se o ponto mais largo for mais abaixo.</string>
+    <string name="measure_hip_why">Serve para o rácio Cintura/Quadril (WHR) e é necessária na fórmula U.S. Navy para mulheres.</string>
+    <string name="measure_tab_rhr">FC repouso</string>
+    <string name="measure_rhr_steps">1. Meça ao acordar, ainda deitado e tranquilo.\n2. Use a pulseira durante a noite ou conte o pulso 30 segundos × 2.\n3. Registe em Saúde → Registos → Resting Heart Rate.</string>
+    <string name="measure_rhr_mistakes">• Não meça após café, stress ou caminhar.\n• Um valor isolado alto após dormir mal é normal; olhe para a média de 7 dias.</string>
+    <string name="measure_rhr_why">A FC em repouso permite estimar o VO₂ max, as zonas Karvonen e a recuperação.</string>
+    <string name="help_bf_what" formatted="false">A percentagem do seu peso total correspondente a gordura, separada de músculo, osso, órgãos e água.</string>
+    <string name="help_bf_read" formatted="false">Homens: Atlético 6–13%, Fitness 14–17%, Aceitável 18–24%, Alto ≥25%.\nMulheres: Atlético 14–20%, Fitness 21–24%, Aceitável 25–31%, Alto ≥32%.</string>
+    <string name="help_bf_tip">Estimado com a fórmula U.S. Navy (ou RFM com cintura e altura). Muito mais rigoroso que o IMC para corpos musculados.</string>
+    <string name="help_lean_what">Massa magra é tudo exceto gordura (músculo, osso, órgãos, água). Massa gorda é o peso total de gordura em kg.</string>
+    <string name="help_lean_read">No treino de força ou perda de peso, pretende-se manter ou subir a massa magra enquanto desce a gordura.</string>
+    <string name="help_lean_tip" formatted="false">Calculada automaticamente como Peso × (1 − % Gordura).</string>
+    <string name="help_ffmi_what">O Índice de Massa Livre de Gordura mede a massa muscular em relação à altura.</string>
+    <string name="help_ffmi_read">Homens: Médio 18–20, Atlético 22–24, Superior &gt;24.\nMulheres: Médio 14–15,5, Atlético 17–19, Superior &gt;19.</string>
+    <string name="help_ffmi_tip">Fórmula: Massa Magra ÷ Altura² (m). Confirma se um IMC alto vem de músculo.</string>
+    <string name="help_whtr_what">O rácio Cintura/Altura compara a cintura com a estatura para avaliar gordura central (visceral).</string>
+    <string name="help_whtr_read">Mantenha a cintura abaixo de metade da altura (&lt; 0,50).\n• &lt; 0,40 Baixo · 0,40–0,49 Saudável · 0,50–0,59 Moderado · ≥ 0,60 Alto.</string>
+    <string name="help_whtr_tip">Fórmula: Cintura (cm) ÷ Altura (cm). Recomendado pelas diretrizes NICE.</string>
+    <string name="help_whr_what">O rácio Cintura/Quadril mostra onde o corpo acumula gordura entre abdómen e quadril.</string>
+    <string name="help_whr_read">Valores saudáveis (OMS): &lt; 0,90 homens, &lt; 0,80 mulheres.</string>
+    <string name="help_whr_tip">Fórmula: Cintura (cm) ÷ Quadril (cm). Adicione a medida do quadril no perfil.</string>
+    <string name="help_bmr_what">A Taxa Metabólica Basal indica quantas calorias o corpo gasta por dia em repouso absoluto.</string>
+    <string name="help_bmr_read">A maioria dos adultos situa-se entre 1.300 e 2.200 kcal/dia. Mais músculo aumenta o metabolismo basal.</string>
+    <string name="help_bmr_tip" formatted="false">Usa Katch-McArdle (massa magra) quando a % de gordura é conhecida, ou Mifflin-St Jeor.</string>
+    <string name="help_bmi_what">O IMC é uma relação simples entre peso e altura usada como rastreio geral.</string>
+    <string name="help_bmi_read">Abaixo do peso &lt;18,5 · Normal 18,5–24,9 · Sobrepeso 25–29,9 · Obesidade ≥30.</string>
+    <string name="help_bmi_tip">O IMC não distingue músculo de gordura. O OpenSanum avisa quando sobreestima a gordura devido à massa muscular.</string>
+    <string name="help_cardiomet_what">Uma pontuação de 0 a 100 que combina FC em repouso, VO₂ max e rácio Cintura/Altura.</string>
+    <string name="help_cardiomet_read">80–100 Ótimo · 65–79 Bom · 45–64 Moderado · &lt;45 Atenção.</string>
+    <string name="help_cardiomet_tip">Requer pelo menos 2 dos 3 pilares. Melhorar qualquer pilar sobe a pontuação.</string>
+    <string name="help_vo2_what">O volume máximo de oxigénio utilizável em esforço intenso — referência de aptidão aeróbica e longevidade.</string>
+    <string name="help_vo2_read">Quanto maior, melhor: 35–45 costuma ser Bom/Razoável e &gt;50 Excelente/Superior conforme idade e sexo.</string>
+    <string name="help_vo2_tip">Usa o VO₂ max do wearable se existir, ou estima por Uth–Sørensen: 15,3 × (FCmáx ÷ FCrepouso).</string>
+    <string name="help_zones_what">Cinco zonas de frequência cardíaca (Z1 Recuperação a Z5 Pico) ajustadas à sua FC de repouso e máxima.</string>
+    <string name="help_zones_read" formatted="false">Z2 (60–70% HRR) cria base aeróbica; Z4 (80–90% HRR) trabalha o limiar. Toque numa zona para detalhes.</string>
+    <string name="help_zones_tip">Calculadas com Karvonen usando a idade (Tanaka FCmáx) e a média de 7 dias da FC em repouso.</string>
+    <string name="help_hrv_what">A variabilidade cardíaca (RMSSD) mede variações em milissegundos entre batimentos, refletindo a recuperação nervosa.</string>
+    <string name="help_hrv_read" formatted="false">Acima da base 60d = Ótimo/Equilibrado. Abaixo = Tensionado/Fatigado. CV% baixo indica estabilidade.</string>
+    <string name="help_hrv_tip">Compare a sua média de 7d com a sua própria base de 60d, não com outras pessoas.</string>
+    <string name="help_acwr_what">O rácio ACWR compara a carga dos últimos 7 dias com a média dos últimos 28 dias.</string>
+    <string name="help_acwr_read">0,80–1,30 é a zona ótima. &lt;0,80 Subcarga · 1,31–1,50 Precaução · &gt;1,50 Sobrecarga.</string>
+    <string name="help_acwr_tip">Aumente a carga gradualmente para manter os 7 dias abaixo de ~1,3× da média de 28 dias.</string>
 </resources>

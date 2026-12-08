@@ -492,4 +492,72 @@
     <string name="health_connect_sync_all">Verbinden &amp; alles synchronisieren</string>
     <string name="health_connect_synced_summary">%1$d Messwerte aus Health Connect synchronisiert</string>
     <string name="health_connect_granted_count">%1$d / %2$d Metriken aktiv (Ruhe-HF, HRV, Schlaf, SpO₂, VO₂ max, Gewicht…)</string>
+    <string name="health_help_cd">Gesundheitsratgeber &amp; Anleitungen</string>
+    <string name="health_help_hub_title">Gesundheitsratgeber &amp; Anleitungen</string>
+    <string name="health_help_tab_measure">Richtig messen</string>
+    <string name="health_help_tab_glossary">Bedeutung der Werte</string>
+    <string name="health_help_how_to_measure_btn">Wie messen?</string>
+    <string name="health_help_what_is">Was ist das?</string>
+    <string name="health_help_how_to_read">Wie lesen?</string>
+    <string name="health_help_how_to_get">Berechnung &amp; Tipps</string>
+    <string name="health_help_steps_title">Schritt für Schritt</string>
+    <string name="health_help_mistakes_title">Typische Fehler vermeiden</string>
+    <string name="health_help_why_title">Warum es wichtig ist</string>
+    <string name="health_help_open_measure_guide">Visuelle Messanleitung öffnen</string>
+    <string name="health_help_ask_ai_metric">Meinen Wert mit Assistent erklären</string>
+    <string name="health_help_ask_ai_metric_prompt">Erkläre mir %1$s einfach und verständlich anhand meines Profils und meiner aktuellen Daten.</string>
+    <string name="health_help_group_body">Körperzusammensetzung</string>
+    <string name="health_help_group_cardio">Herz-Kreislauf &amp; Erholung</string>
+    <string name="measure_tab_waist">Taille</string>
+    <string name="measure_waist_steps">1. Entspannt stehen, Füße zusammen, normal ausatmen.\n2. Maßband waagerecht auf Bauchnabelhöhe um den Bauch legen.\n3. Band anliegen lassen, ohne die Haut einzudrücken.</string>
+    <string name="measure_waist_mistakes">• Bauch nicht einziehen und Atem nicht anhalten.\n• Morgens nüchtern messen für vergleichbare Werte.</string>
+    <string name="measure_waist_why">Der Taillenumfang ist der beste einfache Indikator für viszerales Bauchfett.</string>
+    <string name="measure_tab_neck">Hals</string>
+    <string name="measure_neck_steps">1. Geradeaus schauen, Schultern locker.\n2. Maßband knapp unter dem Kehlkopf (Adamsapfel) anlegen.\n3. Band vorne leicht nach unten neigen.</string>
+    <string name="measure_neck_mistakes">• Kinn nicht heben und Halsmuskeln nicht anspannen.\n• Band nicht zu fest ziehen.</string>
+    <string name="measure_neck_why">Hilft der U.S.-Navy-Formel zusammen mit Taille und Größe, Muskelmasse von Fett zu unterscheiden.</string>
+    <string name="measure_tab_hip">Hüfte</string>
+    <string name="measure_hip_steps">1. Aufrecht stehen, Füße zusammen.\n2. Maßband waagerecht an der breitesten Stelle des Gesäßes anlegen.\n3. Im Spiegel prüfen, dass das Band rundum gerade verläuft.</string>
+    <string name="measure_hip_mistakes">• Nicht über dicker Kleidung messen.\n• Nicht am Beckenknochen messen, wenn die breiteste Stelle tiefer liegt.</string>
+    <string name="measure_hip_why">Wird für das Taille-Hüft-Verhältnis (WHR) und die U.S.-Navy-Formel für Frauen benötigt.</string>
+    <string name="measure_tab_rhr">Ruhe-HF</string>
+    <string name="measure_rhr_steps">1. Direkt nach dem Aufwachen noch ruhig im Bett messen.\n2. Wearable nachts tragen oder Puls am Handgelenk/Hals 30 Sekunden × 2 zählen.\n3. Unter Gesundheit → Einträge → Resting Heart Rate speichern.</string>
+    <string name="measure_rhr_mistakes">• Nicht nach Kaffee, Stress oder Bewegung messen.\n• Einzelne Ausreißer nach wenig Schlaf sind normal – auf den 7-Tage-Schnitt achten.</string>
+    <string name="measure_rhr_why">Die Ruhe-HF ist die Grundlage für geschätzte VO₂ max, Karvonen-Zonen und Erholung.</string>
+    <string name="help_bf_what" formatted="false">Der Anteil Ihres Körpergewichts, der aus Fettgewebe besteht – getrennt von Muskeln, Knochen, Organen und Wasser.</string>
+    <string name="help_bf_read" formatted="false">Männer: Athletisch 6–13%, Fitness 14–17%, Akzeptabel 18–24%, Hoch ≥25%.\nFrauen: Athletisch 14–20%, Fitness 21–24%, Akzeptabel 25–31%, Hoch ≥32%.</string>
+    <string name="help_bf_tip">Geschätzt mit der U.S.-Navy-Formel (oder RFM bei nur Taille + Größe). Deutlich genauer als der BMI bei viel Muskelmasse.</string>
+    <string name="help_lean_what">Magermasse ist alles außer Fett (Muskeln, Knochen, Organe, Wasser). Fettmasse ist das reine Fettgewicht in kg.</string>
+    <string name="help_lean_read">Beim Krafttraining oder Abnehmen sollte die Magermasse stabil bleiben oder steigen, während die Fettmasse sinkt.</string>
+    <string name="help_lean_tip" formatted="false">Wird automatisch aus Gewicht × (1 − Körperfett %) berechnet.</string>
+    <string name="help_ffmi_what">Der Fettfreie-Masse-Index bewertet Ihre Muskelmasse im Verhältnis zur Körpergröße.</string>
+    <string name="help_ffmi_read">Männer: Durchschnitt 18–20, Athletisch 22–24, Überlegen &gt;24.\nFrauen: Durchschnitt 14–15,5, Athletisch 17–19, Überlegen &gt;19.</string>
+    <string name="help_ffmi_tip">Formel: Magermasse ÷ Größe² (m). Zeigt, ob ein hoher BMI durch Muskeln entsteht.</string>
+    <string name="help_whtr_what">Das Taille-Größe-Verhältnis vergleicht Ihren Taillenumfang mit der Körpergröße zur Einschätzung von Bauchfett.</string>
+    <string name="help_whtr_read">Halten Sie die Taille unter der halben Körpergröße (&lt; 0,50).\n• &lt; 0,40 Niedrig · 0,40–0,49 Gesund · 0,50–0,59 Moderat · ≥ 0,60 Hoch.</string>
+    <string name="help_whtr_tip">Formel: Taille (cm) ÷ Größe (cm). Empfohlen von NICE-Leitlinien als besserer Marker als der BMI.</string>
+    <string name="help_whr_what">Das Taille-Hüft-Verhältnis zeigt, wie sich Fett zwischen Bauch und Hüfte verteilt.</string>
+    <string name="help_whr_read">Gesunde WHO-Werte: &lt; 0,90 bei Männern, &lt; 0,80 bei Frauen.</string>
+    <string name="help_whr_tip">Formel: Taille (cm) ÷ Hüfte (cm). Hüftumfang im Profil ergänzen.</string>
+    <string name="help_bmr_what">Der Grundumsatz ist der tägliche Kalorienbedarf Ihres Körpers in völliger Ruhe.</string>
+    <string name="help_bmr_read">Bei Erwachsenen meist 1.300–2.200 kcal/Tag. Mehr Muskelmasse erhöht den Grundumsatz.</string>
+    <string name="help_bmr_tip">Nutzt Katch-McArdle (Magermasse), wenn Körperfett bekannt ist, sonst Mifflin-St Jeor.</string>
+    <string name="help_bmi_what">Der Body-Mass-Index setzt Gewicht ins Verhältnis zur Größe als grober Richtwert.</string>
+    <string name="help_bmi_read">Untergewicht &lt;18,5 · Normal 18,5–24,9 · Übergewicht 25–29,9 · Adipositas ≥30.</string>
+    <string name="help_bmi_tip">Der BMI unterscheidet keine Muskeln von Fett. OpenSanum weist automatisch darauf hin, wenn Muskelmasse den BMI erhöht.</string>
+    <string name="help_cardiomet_what">Ein Gesamtscore (0–100) aus Ruhe-HF, VO₂ max und Taille-Größe-Verhältnis.</string>
+    <string name="help_cardiomet_read">80–100 Optimal · 65–79 Gut · 45–64 Moderat · &lt;45 Auffällig.</string>
+    <string name="help_cardiomet_tip">Benötigt mindestens 2 der 3 Säulen. Jede Verbesserung steigert den Score.</string>
+    <string name="help_vo2_what">Die maximale Sauerstoffaufnahme bei Belastung – der Goldstandard für Ausdauer und Langlebigkeit.</string>
+    <string name="help_vo2_read">Höher ist besser: meist 35–45 Gut/Ausreichend und &gt;50 Sehr gut/Überragend je nach Alter und Geschlecht.</string>
+    <string name="help_vo2_tip">Nutzt gemessene Wearable-Werte oder schätzt per Uth–Sørensen: 15,3 × (HFmax ÷ Ruhe-HF).</string>
+    <string name="help_zones_what">Fünf persönliche Herzfrequenzzonen (Z1 Erholung bis Z5 Spitze) basierend auf Ihrer Ruhe- und Maximal-HF.</string>
+    <string name="help_zones_read" formatted="false">Z2 (60–70% HRR) stärkt die aerobe Basis; Z4 (80–90% HRR) die Schwelle. Zone antippen für Details.</string>
+    <string name="help_zones_tip">Berechnet nach Karvonen mit Ihrem Alter (Tanaka HFmax) und dem 7-Tage-Schnitt der Ruhe-HF.</string>
+    <string name="help_hrv_what">Die Herzfrequenzvariabilität (RMSSD) misst Millisekunden-Abweichungen zwischen Herzschlägen und zeigt die Erholung des Nervensystems.</string>
+    <string name="help_hrv_read" formatted="false">Über der 60-Tage-Basislinie = Bereit/Ausgeglichen. Darunter = Belastet/Ermüdet. Niedriger CV% bedeutet Stabilität.</string>
+    <string name="help_hrv_tip">Vergleichen Sie Ihren 7-Tage-Schnitt immer mit Ihrer eigenen 60-Tage-Basislinie, nicht mit anderen Personen.</string>
+    <string name="help_acwr_what">Das ACWR-Verhältnis vergleicht die Trainingsbelastung der letzten 7 Tage mit dem 28-Tage-Durchschnitt.</string>
+    <string name="help_acwr_read">0,80–1,30 ist optimal. &lt;0,80 Unterlast · 1,31–1,50 Vorsicht · &gt;1,50 Überlastung.</string>
+    <string name="help_acwr_tip">Belastung langsam steigern, sodass der 7-Tage-Schnitt unter ~1,3× der 28-Tage-Gewohnheit bleibt.</string>
 </resources>

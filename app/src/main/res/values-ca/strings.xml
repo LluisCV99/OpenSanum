@@ -492,4 +492,72 @@
     <string name="health_connect_sync_all">Connecta i sincronitza tot</string>
     <string name="health_connect_synced_summary">Sincronitzades %1$d lectures de Health Connect</string>
     <string name="health_connect_granted_count">%1$d / %2$d mètriques actives (FCrepòs, HRV, son, SpO₂, VO₂ max, pes…)</string>
+    <string name="health_help_cd">Guia i tutorials de salut</string>
+    <string name="health_help_hub_title">Guia i tutorials de salut</string>
+    <string name="health_help_tab_measure">Com mesurar</string>
+    <string name="health_help_tab_glossary">Què significa cada dada</string>
+    <string name="health_help_how_to_measure_btn">Com es mesura?</string>
+    <string name="health_help_what_is">Què és?</string>
+    <string name="health_help_how_to_read">Com interpretar-ho</string>
+    <string name="health_help_how_to_get">Com es calcula i consells</string>
+    <string name="health_help_steps_title">Pas a pas</string>
+    <string name="health_help_mistakes_title">Errors a evitar</string>
+    <string name="health_help_why_title">Per què importa</string>
+    <string name="health_help_open_measure_guide">Obre la guia visual de mesura</string>
+    <string name="health_help_ask_ai_metric">Explica el meu valor amb l\'Assistent</string>
+    <string name="health_help_ask_ai_metric_prompt">Explica\'m què significa %1$s de forma senzilla segons el meu perfil i les meves dades actuals.</string>
+    <string name="health_help_group_body">Composició corporal</string>
+    <string name="health_help_group_cardio">Cardiovascular i recuperació</string>
+    <string name="measure_tab_waist">Cintura</string>
+    <string name="measure_waist_steps">1. Posa\'t dret relaxat amb els peus junts i deixa anar l\'aire amb normalitat.\n2. Passa una cinta mètrica flexible horitzontalment a l\'alçada del melic.\n3. Ajusta-la a la pell sense prémer ni clavar-la.</string>
+    <string name="measure_waist_mistakes">• No fiquis panxa ni aguantis la respiració.\n• Mesura\'t al matí en dejú per mantenir sempre les mateixes condicions.</string>
+    <string name="measure_waist_why">El perímetre de cintura és l\'indicador més fiable i senzill del greix visceral que envolta els òrgans.</string>
+    <string name="measure_tab_neck">Coll</string>
+    <string name="measure_neck_steps">1. Mira recte endavant amb les espatlles relaxades.\n2. Col·loca la cinta just sota la laringe (nou del coll).\n3. Deixa que la cinta s\'inclini lleugerament cap avall a la part davantera.</string>
+    <string name="measure_neck_mistakes">• No aixequis la barbeta ni tensis els músculs del coll.\n• No estrenyis la cinta contra la gola.</string>
+    <string name="measure_neck_why">Juntament amb la cintura i l\'altura, permet a la fórmula U.S. Navy distingir l\'estructura òssia/muscular del greix corporal.</string>
+    <string name="measure_tab_hip">Maluc</string>
+    <string name="measure_hip_steps">1. Posa\'t dret amb els peus junts.\n2. Passa la cinta horitzontalment per la part més ampla dels glutis.\n3. Comprova al mirall que la cinta quedi completament horitzontal.</string>
+    <string name="measure_hip_mistakes">• No et mesuris per sobre de roba gruixuda.\n• No la posis a l\'os del maluc si la part més ampla queda una mica més avall.</string>
+    <string name="measure_hip_why" formatted="false">Serveix per calcular la ràtio Cintura/Maluc (WHR) i és necessària per al % de greix U.S. Navy en dones.</string>
+    <string name="measure_tab_rhr">FC repòs</string>
+    <string name="measure_rhr_steps">1. Mesura-la just en despertar-te, encara estirat al llit i tranquil.\n2. Porta la polsera/rellotge a la nit, o compta les pulsacions al canell/coll durant 30 segons × 2.\n3. Registra-la a Salut → Registres → Resting Heart Rate.</string>
+    <string name="measure_rhr_mistakes">• No la mesuris després de prendre cafè, estrès o caminar.\n• Un dia puntual alt després de dormir poc és normal; fixa\'t en la mitjana de 7 dies.</string>
+    <string name="measure_rhr_why">La FC en repòs permet calcular el teu VO₂ max estimat, les zones Karvonen personalitzades i l\'estat de recuperació.</string>
+    <string name="help_bf_what" formatted="false">El percentatge del teu pes total que correspon a teixit gras, separant-lo del múscul, os, òrgans i aigua.</string>
+    <string name="help_bf_read" formatted="false">Homes: Atlètic 6–13%, Fitness 14–17%, Acceptable 18–24%, Elevat ≥25%.\nDones: Atlètic 14–20%, Fitness 21–24%, Acceptable 25–31%, Elevat ≥32%.</string>
+    <string name="help_bf_tip">Estimat amb la fórmula U.S. Navy (o RFM si només poses cintura i altura). Molt més fiable que l\'IMC si tens bona massa muscular.</string>
+    <string name="help_lean_what">La massa magra és tot el que no és greix (múscul, ossos, òrgans i aigua). La massa grassa és el pes total de greix en kg.</string>
+    <string name="help_lean_read">Quan entrenes força o perds greix, l\'objectiu és mantenir o pujar la massa magra mentre baixa la massa grassa.</string>
+    <string name="help_lean_tip" formatted="false">Es calcula automàticament com a Pes × (1 − % Greix) així que hi ha dades de greix corporal.</string>
+    <string name="help_ffmi_what">L\'índex de Massa Lliure de Greix mesura quanta massa muscular tens en relació amb la teva altura (com un IMC només de múscul).</string>
+    <string name="help_ffmi_read">Homes: Mitjana 18–20, Atlètic 22–24, Superior &gt;24.\nDones: Mitjana 14–15,5, Atlètic 17–19, Superior &gt;19.</string>
+    <string name="help_ffmi_tip">Es calcula com a Massa Magra ÷ Altura² (m). Confirma si un IMC alt es deu a musculatura.</string>
+    <string name="help_whtr_what">La ràtio Cintura/Altura compara la teva cintura amb la teva alçada per avaluar el greix abdominal (visceral).</string>
+    <string name="help_whtr_read">Mantingues la cintura per sota de la meitat de la teva alçada (&lt; 0,50).\n• &lt; 0,40 Baix · 0,40–0,49 Saludable · 0,50–0,59 Moderat · ≥ 0,60 Alt.</string>
+    <string name="help_whtr_tip">Fórmula: Cintura (cm) ÷ Altura (cm). Recomanada per guies clíniques (NICE) com a millor indicador metabòlic que l\'IMC.</string>
+    <string name="help_whr_what">La ràtio Cintura/Maluc compara l\'amplada de la cintura amb la del maluc per veure on s\'acumula el greix.</string>
+    <string name="help_whr_read">Valors saludables (OMS): &lt; 0,90 en homes, &lt; 0,80 en dones. Valors superiors indiquen més greix abdominal.</string>
+    <string name="help_whr_tip">Fórmula: Cintura (cm) ÷ Maluc (cm). Afegeix la mesura del maluc al perfil per calcular-la.</string>
+    <string name="help_bmr_what">El Metabolisme Basal són les calories que crema el teu cos al dia en repòs absolut només per mantenir les funcions vitals.</string>
+    <string name="help_bmr_read">La majoria d\'adults se situen entre 1.300 i 2.200 kcal/dia. Més massa muscular augmenta el teu metabolisme basal.</string>
+    <string name="help_bmr_tip" formatted="false">Usa Katch-McArdle (a partir de la massa magra) si sabem el % de greix, o Mifflin-St Jeor en cas contrari.</string>
+    <string name="help_bmi_what">L\'Índex de Massa Corporal és una relació simple entre pes i altura usada com a cribratge poblacional.</string>
+    <string name="help_bmi_read">Pes baix &lt;18,5 · Normal 18,5–24,9 · Sobrepès 25–29,9 · Obesitat ≥30.</string>
+    <string name="help_bmi_tip">L\'IMC no distingeix múscul de greix. OpenSanum t\'avisa automàticament quan l\'IMC sobreestima el greix per massa muscular.</string>
+    <string name="help_cardiomet_what">Una puntuació de 0 a 100 que combina la FC en repòs, el nivell de VO₂ max i la ràtio Cintura/Altura.</string>
+    <string name="help_cardiomet_read">80–100 Òptim · 65–79 Bo · 45–64 Moderat · &lt;45 Atenció.</string>
+    <string name="help_cardiomet_tip">Calen almenys 2 dels 3 pilars. Millorar qualsevol pilar (baixar FC repòs, pujar VO₂ max o reduir cintura) fa pujar l\'índex.</string>
+    <string name="help_vo2_what">La quantitat màxima d\'oxigen que el teu cos pot utilitzar en esforç intens; és l\'indicador de referència de forma aeròbica i longevitat.</string>
+    <string name="help_vo2_read">Com més alt, millor: habitualment 35–45 és Bo/Acceptable i &gt;50 és Excel·lent/Superior segons edat i sexe.</string>
+    <string name="help_vo2_tip">Usa el VO₂ max mesurat pel wearable si n\'hi ha, o l\'estima amb Uth–Sørensen: 15,3 × (FCmàx ÷ FCrepòs).</string>
+    <string name="help_zones_what">Cinc zones d\'entrenament cardíac (de Z1 Recuperació a Z5 Pic) ajustades a la teva pròpia FC en repòs i màxima.</string>
+    <string name="help_zones_read" formatted="false">Z2 (60–70% HRR) crea la base aeròbica; Z4 (80–90% HRR) treballa el llindar. Toca qualsevol zona a l\'app per veure\'n l\'ús.</string>
+    <string name="help_zones_tip">Calculades amb Karvonen usant la teva edat (Tanaka FCmàx) i la mitjana de 7 dies de FC en repòs.</string>
+    <string name="help_hrv_what">La Variabilitat de la Freqüència Cardíaca (RMSSD) mesura les petites variacions en mil·lisegons entre batecs i reflecteix la recuperació del sistema nerviós.</string>
+    <string name="help_hrv_read" formatted="false">Per sobre de la base de 60 dies = Òptim/Equilibrat. Molt per sota = Tensionat/Fatigat. Un CV% baix indica recuperació estable.</string>
+    <string name="help_hrv_tip">Compara la teva mitjana de 7 dies amb la teva pròpia línia base de 60 dies, no amb les xifres d\'altres persones.</string>
+    <string name="help_acwr_what">La ràtio de Càrrega Aguda:Crònica compara l\'esforç o calories dels últims 7 dies amb la mitjana dels últims 28 dies.</string>
+    <string name="help_acwr_read">0,80–1,30 és la zona òptima. &lt;0,80 Infra-càrrega · 1,31–1,50 Precaució · &gt;1,50 Sobrecàrrega (risc de fatiga o lesió).</string>
+    <string name="help_acwr_tip">Augmenta la càrrega setmanal progressivament per mantenir la mitjana de 7 dies per sota d\'1,3× respecte al teu hàbit de 28 dies.</string>
 </resources>

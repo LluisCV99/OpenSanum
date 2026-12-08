@@ -27,24 +27,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.rounded.Biotech
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Watch
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -98,6 +95,7 @@ internal fun CardiovascularDashboardCard(
     onEditProfile: () -> Unit,
     onLogRestingHr: () -> Unit,
     onOpenMetricChart: (String?) -> Unit,
+    onExplainTopic: (HealthMetricTopic) -> Unit,
     onAskAssistant: (String) -> Unit,
 ) {
     val summary = remember(profile, observations) {
@@ -185,15 +183,18 @@ internal fun CardiovascularDashboardCard(
                     0 -> CardioOverviewTab(
                         summary = summary,
                         onOpenMetricChart = onOpenMetricChart,
+                        onExplainTopic = onExplainTopic,
                     )
                     1 -> CardioZonesTab(
                         summary = summary,
                         onEditProfile = onEditProfile,
                         onLogRestingHr = onLogRestingHr,
+                        onExplainTopic = onExplainTopic,
                     )
                     else -> CardioRecoveryTab(
                         summary = summary,
                         onOpenMetricChart = onOpenMetricChart,
+                        onExplainTopic = onExplainTopic,
                     )
                 }
             }
@@ -234,6 +235,7 @@ internal fun CardiovascularDashboardCard(
 private fun CardioOverviewTab(
     summary: CardiovascularSummary,
     onOpenMetricChart: (String?) -> Unit,
+    onExplainTopic: (HealthMetricTopic) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         val score = summary.cardiometabolicScore
@@ -256,11 +258,23 @@ private fun CardioOverviewTab(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.cardio_composite_title).uppercase(),
-                        style = MaterialTheme.typography.labelSmall.eyebrow(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(
+                        modifier = Modifier.clickable { onExplainTopic(HealthMetricTopic.CARDIOMETABOLIC) },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cardio_composite_title).uppercase(),
+                            style = MaterialTheme.typography.labelSmall.eyebrow(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            imageVector = Icons.Outlined.HelpOutline,
+                            contentDescription = stringResource(R.string.health_help_cd),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
                     ratingPair?.let { (lbl, color) ->
                         StatusPill(
                             text = lbl,
@@ -353,6 +367,7 @@ private fun CardioZonesTab(
     summary: CardiovascularSummary,
     onEditProfile: () -> Unit,
     onLogRestingHr: () -> Unit,
+    onExplainTopic: (HealthMetricTopic) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
     var expandedZone by remember { mutableStateOf<Int?>(2) }
@@ -435,12 +450,26 @@ private fun CardioZonesTab(
             return
         }
 
-        Text(
-            text = stringResource(R.string.cardio_zones_subtitle).uppercase(),
-            style = MaterialTheme.typography.labelSmall.eyebrow(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onExplainTopic(HealthMetricTopic.KARVONEN_ZONES) }
+                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.cardio_zones_subtitle).uppercase(),
+                style = MaterialTheme.typography.labelSmall.eyebrow(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Icon(
+                imageVector = Icons.Outlined.HelpOutline,
+                contentDescription = stringResource(R.string.health_help_cd),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp),
+            )
+        }
         summary.karvonenZones.forEachIndexed { idx, zone ->
             val isExpanded = expandedZone == zone.zone
             KarvonenZoneRow(
@@ -462,6 +491,7 @@ private fun CardioZonesTab(
 private fun CardioRecoveryTab(
     summary: CardiovascularSummary,
     onOpenMetricChart: (String?) -> Unit,
+    onExplainTopic: (HealthMetricTopic) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         // Autonomic HRV baseline
@@ -483,11 +513,23 @@ private fun CardioRecoveryTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(R.string.cardio_autonomic_title).uppercase(),
-                        style = MaterialTheme.typography.labelSmall.eyebrow(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(
+                        modifier = Modifier.clickable { onExplainTopic(HealthMetricTopic.HRV_AUTONOMIC) },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cardio_autonomic_title).uppercase(),
+                            style = MaterialTheme.typography.labelSmall.eyebrow(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            imageVector = Icons.Outlined.HelpOutline,
+                            contentDescription = stringResource(R.string.health_help_cd),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
                     statusPair?.let { (lbl, color) ->
                         StatusPill(text = lbl, icon = null, tint = color, showDot = true)
                     }
@@ -574,11 +616,23 @@ private fun CardioRecoveryTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(R.string.cardio_acwr_title).uppercase(),
-                        style = MaterialTheme.typography.labelSmall.eyebrow(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(
+                        modifier = Modifier.clickable { onExplainTopic(HealthMetricTopic.ACWR) },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cardio_acwr_title).uppercase(),
+                            style = MaterialTheme.typography.labelSmall.eyebrow(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Icon(
+                            imageVector = Icons.Outlined.HelpOutline,
+                            contentDescription = stringResource(R.string.health_help_cd),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
                     zonePair?.let { (lbl, color) ->
                         StatusPill(text = lbl, icon = null, tint = color, showDot = true)
                     }
@@ -1052,69 +1106,6 @@ private fun CardioVerticalHairline() {
             .fillMaxHeight()
             .background(OpenSanumTheme.colors.subtleBorder),
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun CardiovascularGuideSheet(onDismiss: () -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.cardio_guide_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            OpenSanumGroupedCard {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.cardio_guide_cardio_title).uppercase(),
-                        style = MaterialTheme.typography.labelSmall.eyebrow(),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = stringResource(R.string.cardio_guide_cardio_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            OpenSanumGroupedCard {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.cardio_guide_recovery_title).uppercase(),
-                        style = MaterialTheme.typography.labelSmall.eyebrow(),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = stringResource(R.string.cardio_guide_recovery_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            Text(
-                text = stringResource(R.string.cardio_guide_disclaimer),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
 }
 
 @Composable

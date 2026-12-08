@@ -20,22 +20,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Biotech
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,8 +64,8 @@ import org.opensanum.domain.health.UserHealthProfile
 internal fun BodyCompositionCard(
     profile: UserHealthProfile,
     onEditMeasures: () -> Unit,
-    onOpenGuide: () -> Unit,
     onLogSnapshot: (Double) -> Unit,
+    onExplainTopic: (HealthMetricTopic) -> Unit,
     onAskAssistant: (String) -> Unit,
 ) {
     val summary = profile.bodyComposition
@@ -113,16 +109,29 @@ internal fun BodyCompositionCard(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onExplainTopic(HealthMetricTopic.BODY_FAT) },
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = stringResource(R.string.body_comp_body_fat).uppercase(),
-                                style = MaterialTheme.typography.labelSmall.eyebrow(),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.body_comp_body_fat).uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.eyebrow(),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Icon(
+                                    imageVector = Icons.Outlined.HelpOutline,
+                                    contentDescription = stringResource(R.string.health_help_cd),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
                             Row(
                                 verticalAlignment = Alignment.Bottom,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -239,20 +248,26 @@ internal fun BodyCompositionCard(
                     MeasureStatCell(
                         label = stringResource(R.string.body_comp_lean_mass),
                         value = "${String.format(Locale.US, "%.1f", summary.leanBodyMassKg)} kg",
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onExplainTopic(HealthMetricTopic.LEAN_FAT_MASS) },
                     )
                     VerticalHairline()
                     MeasureStatCell(
                         label = stringResource(R.string.body_comp_fat_mass),
                         value = summary.fatMassKg?.let { "${String.format(Locale.US, "%.1f", it)} kg" } ?: "—",
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onExplainTopic(HealthMetricTopic.LEAN_FAT_MASS) },
                     )
                     VerticalHairline()
                     MeasureStatCell(
                         label = stringResource(R.string.body_comp_ffmi),
                         value = summary.ffmi?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
                         subtitle = summary.ffmiCategory?.let { ffmiCategoryLabel(it) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onExplainTopic(HealthMetricTopic.FFMI) },
                     )
                 }
             }
@@ -264,6 +279,7 @@ internal fun BodyCompositionCard(
                     label = stringResource(R.string.body_comp_whtr),
                     value = String.format(Locale.US, "%.2f", summary.waistToHeightRatio),
                     pill = band?.let { riskBandLabelAndColor(it) },
+                    onHelpClick = { onExplainTopic(HealthMetricTopic.WHTR) },
                 )
             }
 
@@ -274,6 +290,7 @@ internal fun BodyCompositionCard(
                     label = stringResource(R.string.body_comp_whr),
                     value = String.format(Locale.US, "%.2f", summary.waistToHipRatio),
                     pill = band?.let { riskBandLabelAndColor(it) },
+                    onHelpClick = { onExplainTopic(HealthMetricTopic.WHR) },
                 )
             }
 
@@ -288,6 +305,7 @@ internal fun BodyCompositionCard(
                     label = stringResource(R.string.body_comp_bmr),
                     value = stringResource(R.string.body_comp_bmr_unit, bmrKcal),
                     subtitle = methodCaption,
+                    onHelpClick = { onExplainTopic(HealthMetricTopic.BMR) },
                 )
             }
 
@@ -298,6 +316,7 @@ internal fun BodyCompositionCard(
                     label = stringResource(R.string.body_comp_bmi_ref),
                     value = String.format(Locale.US, "%.1f", summary.bmi),
                     subtitle = bmiCatLabel,
+                    onHelpClick = { onExplainTopic(HealthMetricTopic.BMI) },
                 )
             }
 
@@ -383,84 +402,6 @@ internal fun BodyCompositionLivePreview(profile: UserHealthProfile) {
                         modifier = Modifier.weight(1f),
                     )
                 }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun BodyMeasurementGuideSheet(
-    onDismiss: () -> Unit,
-    onEditNow: () -> Unit,
-) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.body_comp_guide_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            OpenSanumGroupedCard {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.body_comp_guide_tape_title).uppercase(),
-                        style = MaterialTheme.typography.labelSmall.eyebrow(),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = stringResource(R.string.body_comp_guide_tape_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            OpenSanumGroupedCard {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.body_comp_guide_formulas_title).uppercase(),
-                        style = MaterialTheme.typography.labelSmall.eyebrow(),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = stringResource(R.string.body_comp_guide_formulas_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-            Text(
-                text = stringResource(R.string.body_comp_guide_disclaimer),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(
-                modifier = Modifier.fillMaxWidth(),
-                shape = CircleShape,
-                onClick = {
-                    onDismiss()
-                    onEditNow()
-                },
-            ) {
-                Icon(Icons.Rounded.Straighten, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.edit_health_profile))
             }
         }
     }
@@ -569,10 +510,12 @@ private fun IndexRow(
     value: String,
     subtitle: String? = null,
     pill: Pair<String, Color>? = null,
+    onHelpClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClick = onHelpClick)
             .padding(horizontal = 16.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -581,11 +524,22 @@ private fun IndexRow(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Icon(
+                    imageVector = Icons.Outlined.HelpOutline,
+                    contentDescription = stringResource(R.string.health_help_cd),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,

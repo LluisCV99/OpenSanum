@@ -39,6 +39,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.FactCheck
+import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.Analytics
@@ -171,8 +172,9 @@ internal fun HealthScreen(
     var selectedChartLabel by remember { mutableStateOf<String?>(null) }
     var showAddSheet by remember { mutableStateOf(false) }
     var showEditProfileSheet by remember { mutableStateOf(false) }
-    var showMeasurementGuideSheet by remember { mutableStateOf(false) }
-    var showCardioGuideSheet by remember { mutableStateOf(false) }
+    var helpHubInitialTab by remember { mutableStateOf<Int?>(null) }
+    var helpHubStep by remember { mutableStateOf(MeasurementStep.WAIST) }
+    var activeHelpTopic by remember { mutableStateOf<HealthMetricTopic?>(null) }
     var activeBodyRegion by remember { mutableStateOf<BodyRegion?>(null) }
     var wearableBusy by remember { mutableStateOf(false) }
     var linkedFolderLabel by remember { mutableStateOf(container.wearableDataImporter.linkedFolderLabel()) }
@@ -727,15 +729,22 @@ internal fun HealthScreen(
                         style = MaterialTheme.typography.labelSmall.eyebrow(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    IconButton(
-                        onClick = { showMeasurementGuideSheet = true },
-                        modifier = Modifier.size(30.dp),
+                    TextButton(
+                        onClick = {
+                            helpHubStep = MeasurementStep.WAIST
+                            helpHubInitialTab = 0
+                        },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Info,
-                            contentDescription = stringResource(R.string.body_comp_guide_cd),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                            imageVector = Icons.Rounded.Straighten,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.health_help_how_to_measure_btn),
+                            style = MaterialTheme.typography.labelMedium,
                         )
                     }
                 }
@@ -847,16 +856,35 @@ internal fun HealthScreen(
         }
     }
 
-    if (showMeasurementGuideSheet) {
-        BodyMeasurementGuideSheet(
-            onDismiss = { showMeasurementGuideSheet = false },
-            onEditNow = { showEditProfileSheet = true },
+    helpHubInitialTab?.let { initialTab ->
+        HealthGuideHubSheet(
+            initialTab = initialTab,
+            initialStep = helpHubStep,
+            onDismiss = { helpHubInitialTab = null },
+            onEditProfile = { showEditProfileSheet = true },
+            onLogRestingHr = {
+                obsLabel = "Resting Heart Rate"
+                obsUnit = "bpm"
+                obsValue = ""
+                tab = 1
+                showAddSheet = true
+            },
+            onSelectTopic = { topic ->
+                helpHubInitialTab = null
+                activeHelpTopic = topic
+            },
         )
     }
 
-    if (showCardioGuideSheet) {
-        CardiovascularGuideSheet(
-            onDismiss = { showCardioGuideSheet = false },
+    activeHelpTopic?.let { topic ->
+        MetricHelpSheet(
+            topic = topic,
+            onDismiss = { activeHelpTopic = null },
+            onOpenMeasureTutorial = { step ->
+                helpHubStep = step
+                helpHubInitialTab = 0
+            },
+            onAskAssistant = onAskAssistant,
         )
     }
 
@@ -954,6 +982,15 @@ internal fun HealthScreen(
             OpenSanumEditorialHeader(
                 title = stringResource(R.string.nav_health),
                 subtitle = subtitle,
+                trailing = {
+                    IconButton(onClick = { helpHubInitialTab = 1 }) {
+                        Icon(
+                            imageVector = Icons.Outlined.HelpOutline,
+                            contentDescription = stringResource(R.string.health_help_cd),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
             )
         },
         floatingActionButton = {
@@ -1213,12 +1250,15 @@ internal fun HealthScreen(
                                 trailing = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         IconButton(
-                                            onClick = { showMeasurementGuideSheet = true },
+                                            onClick = {
+                                                helpHubStep = MeasurementStep.WAIST
+                                                helpHubInitialTab = 0
+                                            },
                                             modifier = Modifier.size(32.dp),
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Rounded.Info,
-                                                contentDescription = stringResource(R.string.body_comp_guide_cd),
+                                                imageVector = Icons.Outlined.HelpOutline,
+                                                contentDescription = stringResource(R.string.health_help_cd),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(18.dp),
                                             )
@@ -1234,7 +1274,6 @@ internal fun HealthScreen(
                             BodyCompositionCard(
                                 profile = profile,
                                 onEditMeasures = { showEditProfileSheet = true },
-                                onOpenGuide = { showMeasurementGuideSheet = true },
                                 onLogSnapshot = { bf ->
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     scope.launch {
@@ -1247,6 +1286,7 @@ internal fun HealthScreen(
                                         snackbarHostState.showSnackbar(snapshotSavedMsg)
                                     }
                                 },
+                                onExplainTopic = { activeHelpTopic = it },
                                 onAskAssistant = onAskAssistant,
                             )
                         }
@@ -1257,12 +1297,12 @@ internal fun HealthScreen(
                                 modifier = Modifier.padding(top = 4.dp),
                                 trailing = {
                                     IconButton(
-                                        onClick = { showCardioGuideSheet = true },
+                                        onClick = { helpHubInitialTab = 1 },
                                         modifier = Modifier.size(32.dp),
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Info,
-                                            contentDescription = stringResource(R.string.cardio_guide_cd),
+                                            imageVector = Icons.Outlined.HelpOutline,
+                                            contentDescription = stringResource(R.string.health_help_cd),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(18.dp),
                                         )
@@ -1297,6 +1337,7 @@ internal fun HealthScreen(
                                     }
                                     tab = 1
                                 },
+                                onExplainTopic = { activeHelpTopic = it },
                                 onAskAssistant = onAskAssistant,
                             )
                         }

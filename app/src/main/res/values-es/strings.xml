@@ -492,4 +492,72 @@
     <string name="health_connect_sync_all">Conectar y sincronizar todo</string>
     <string name="health_connect_synced_summary">Sincronizadas %1$d lecturas de Health Connect</string>
     <string name="health_connect_granted_count">%1$d / %2$d métricas activas (FCreposo, HRV, sueño, SpO₂, VO₂ max, peso…)</string>
+    <string name="health_help_cd">Guía y tutoriales de salud</string>
+    <string name="health_help_hub_title">Guía y tutoriales de salud</string>
+    <string name="health_help_tab_measure">Cómo medir</string>
+    <string name="health_help_tab_glossary">Qué significa cada dato</string>
+    <string name="health_help_how_to_measure_btn">¿Cómo se mide?</string>
+    <string name="health_help_what_is">¿Qué es?</string>
+    <string name="health_help_how_to_read">Cómo interpretarlo</string>
+    <string name="health_help_how_to_get">Cómo se calcula y consejos</string>
+    <string name="health_help_steps_title">Paso a paso</string>
+    <string name="health_help_mistakes_title">Errores a evitar</string>
+    <string name="health_help_why_title">Por qué importa</string>
+    <string name="health_help_open_measure_guide">Abrir guía visual de medición</string>
+    <string name="health_help_ask_ai_metric">Explicar mi valor con el Asistente</string>
+    <string name="health_help_ask_ai_metric_prompt">Explícame qué significa %1$s de forma sencilla según mi perfil y mis datos actuales.</string>
+    <string name="health_help_group_body">Composición corporal</string>
+    <string name="health_help_group_cardio">Cardiovascular y recuperación</string>
+    <string name="measure_tab_waist">Cintura</string>
+    <string name="measure_waist_steps">1. Ponte de pie relajado con los pies juntos y suelta el aire con normalidad.\n2. Rodea el abdomen horizontalmente a la altura del ombligo con cinta métrica flexible.\n3. Ajusta la cinta a la piel sin apretar.</string>
+    <string name="measure_waist_mistakes">• No metas tripa ni contengas la respiración.\n• Mídete por la mañana en ayunas para comparar siempre en igualdad de condiciones.</string>
+    <string name="measure_waist_why">El perímetro de cintura es el indicador más sencillo y fiable de la grasa visceral alrededor de los órganos.</string>
+    <string name="measure_tab_neck">Cuello</string>
+    <string name="measure_neck_steps">1. Mira al frente con los hombros relajados.\n2. Coloca la cinta justo debajo de la laringe (nuez).\n3. Deja que la cinta se incline ligeramente hacia abajo en la parte delantera.</string>
+    <string name="measure_neck_mistakes">• No levantes la barbilla ni tenses el cuello.\n• No aprietes la cinta contra la garganta.</string>
+    <string name="measure_neck_why">Junto con la cintura y la altura, ayuda a la fórmula U.S. Navy a distinguir la complexión muscular de la grasa.</string>
+    <string name="measure_tab_hip">Cadera</string>
+    <string name="measure_hip_steps">1. Ponte recto con los pies juntos.\n2. Pasa la cinta horizontalmente por la parte más ancha de los glúteos.\n3. Comprueba en un espejo que quede totalmente nivelada.</string>
+    <string name="measure_hip_mistakes">• No midas sobre ropa gruesa.\n• No la coloques en el hueso de la cadera si el punto más ancho queda más abajo.</string>
+    <string name="measure_hip_why" formatted="false">Sirve para el ratio Cintura/Cadera (WHR) y es necesaria para el % de grasa U.S. Navy en mujeres.</string>
+    <string name="measure_tab_rhr">FC reposo</string>
+    <string name="measure_rhr_steps">1. Mídela nada más despertar, aún tumbado y tranquilo en la cama.\n2. Lleva tu pulsera/reloj de noche, o cuenta pulsaciones en muñeca/cuello durante 30 segundos × 2.\n3. Regístrala en Salud → Registros → Resting Heart Rate.</string>
+    <string name="measure_rhr_mistakes">• No midas tras tomar café, estrés o caminar.\n• Un día puntual alto tras dormir mal es normal; fíjate en la media de 7 días.</string>
+    <string name="measure_rhr_why">La FC en reposo permite estimar tu VO₂ max, personalizar tus zonas Karvonen y seguir tu recuperación.</string>
+    <string name="help_bf_what" formatted="false">El porcentaje de tu peso total que es tejido graso, separándolo de músculo, hueso, órganos y agua.</string>
+    <string name="help_bf_read" formatted="false">Hombres: Atlético 6–13%, Fitness 14–17%, Aceptable 18–24%, Alto ≥25%.\nMujeres: Atlético 14–20%, Fitness 21–24%, Aceptable 25–31%, Alto ≥32%.</string>
+    <string name="help_bf_tip">Estimado con la fórmula U.S. Navy (o RFM si solo pones cintura y altura). Mucho más preciso que el IMC si tienes buena masa muscular.</string>
+    <string name="help_lean_what">La masa magra es todo lo que no es grasa (músculo, hueso, órganos, agua). La masa grasa es el peso total de grasa en kg.</string>
+    <string name="help_lean_read">Al entrenar fuerza o perder peso, el objetivo es mantener o aumentar la masa magra mientras baja la grasa.</string>
+    <string name="help_lean_tip" formatted="false">Se calcula automáticamente como Peso × (1 − % Grasa) en cuanto hay datos de grasa corporal.</string>
+    <string name="help_ffmi_what">El Índice de Masa Libre de Grasa mide cuánta masa muscular tienes respecto a tu altura (como un IMC solo de músculo).</string>
+    <string name="help_ffmi_read">Hombres: Promedio 18–20, Atlético 22–24, Superior &gt;24.\nMujeres: Promedio 14–15,5, Atlético 17–19, Superior &gt;19.</string>
+    <string name="help_ffmi_tip">Fórmula: Masa Magra ÷ Altura² (m). Confirma si un IMC elevado se debe a musculatura.</string>
+    <string name="help_whtr_what">El ratio Cintura/Altura compara tu cintura con tu estatura para evaluar la grasa central (visceral).</string>
+    <string name="help_whtr_read">Mantén la cintura por debajo de la mitad de tu altura (&lt; 0,50).\n• &lt; 0,40 Bajo · 0,40–0,49 Saludable · 0,50–0,59 Moderado · ≥ 0,60 Alto.</string>
+    <string name="help_whtr_tip">Fórmula: Cintura (cm) ÷ Altura (cm). Recomendado por guías clínicas (NICE) como mejor marcador metabólico que el IMC.</string>
+    <string name="help_whr_what">El ratio Cintura/Cadera compara el ancho de cintura y cadera para ver dónde se almacena la grasa.</string>
+    <string name="help_whr_read">Valores saludables (OMS): &lt; 0,90 en hombres, &lt; 0,80 en mujeres. Valores mayores indican más grasa abdominal.</string>
+    <string name="help_whr_tip">Fórmula: Cintura (cm) ÷ Cadera (cm). Añade la medida de cadera en el perfil para calcularlo.</string>
+    <string name="help_bmr_what">El Metabolismo Basal son las calorías que quema tu cuerpo al día en reposo absoluto solo para mantener sus funciones vitales.</string>
+    <string name="help_bmr_read">La mayoría de adultos están entre 1.300 y 2.200 kcal/día. Más masa muscular aumenta tu metabolismo basal.</string>
+    <string name="help_bmr_tip" formatted="false">Usa Katch-McArdle (según masa magra) cuando conocemos el % de grasa, o Mifflin-St Jeor en caso contrario.</string>
+    <string name="help_bmi_what">El Índice de Masa Corporal es una relación simple entre peso y altura usada como cribado general.</string>
+    <string name="help_bmi_read">Bajo peso &lt;18,5 · Normal 18,5–24,9 · Sobrepeso 25–29,9 · Obesidad ≥30.</string>
+    <string name="help_bmi_tip">El IMC no distingue músculo de grasa. OpenSanum avisa automáticamente cuando el IMC sobreestima la grasa por masa muscular.</string>
+    <string name="help_cardiomet_what">Una puntuación de 0 a 100 que combina FC en reposo, nivel de VO₂ max y ratio Cintura/Altura.</string>
+    <string name="help_cardiomet_read">80–100 Óptimo · 65–79 Bueno · 45–64 Moderado · &lt;45 Atención.</string>
+    <string name="help_cardiomet_tip">Requiere al menos 2 de los 3 pilares. Mejorar cualquier pilar (bajar FC reposo, subir VO₂ max o reducir cintura) sube tu índice.</string>
+    <string name="help_vo2_what">La cantidad máxima de oxígeno que tu cuerpo puede usar en esfuerzo intenso; es la referencia de forma aeróbica y longevidad.</string>
+    <string name="help_vo2_read">Cuanto más alto, mejor: normalmente 35–45 es Bueno/Aceptable y &gt;50 es Excelente/Superior según edad y sexo.</string>
+    <string name="help_vo2_tip">Usa el VO₂ max medido por tu wearable si existe, o lo estima con Uth–Sørensen: 15,3 × (FCmáx ÷ FCreposo).</string>
+    <string name="help_zones_what">Cinco zonas de entrenamiento cardíaco (de Z1 Recuperación a Z5 Pico) ajustadas a tu FC en reposo y máxima.</string>
+    <string name="help_zones_read" formatted="false">Z2 (60–70% HRR) construye la base aeróbica; Z4 (80–90% HRR) trabaja el umbral. Toca cualquier zona para ver su detalle.</string>
+    <string name="help_zones_tip">Calculadas con Karvonen usando tu edad (Tanaka FCmáx) y tu media de 7 días de FC en reposo.</string>
+    <string name="help_hrv_what">La Variabilidad de la Frecuencia Cardíaca (RMSSD) mide pequeñas variaciones en milisegundos entre latidos y refleja la recuperación del sistema nervioso.</string>
+    <string name="help_hrv_read" formatted="false">Por encima de tu base de 60 días = Óptimo/Equilibrado. Muy por debajo = Tensionado/Fatigado. Un CV% bajo indica estabilidad.</string>
+    <string name="help_hrv_tip">Compara tu media de 7 días con tu propia línea base de 60 días, no con los valores de otras personas.</string>
+    <string name="help_acwr_what">El ratio de Carga Aguda:Crónica compara el esfuerzo o calorías de los últimos 7 días frente a tu media de 28 días.</string>
+    <string name="help_acwr_read">0,80–1,30 es la zona óptima. &lt;0,80 Infracarga · 1,31–1,50 Precaución · &gt;1,50 Sobrecarga (riesgo de fatiga o lesión).</string>
+    <string name="help_acwr_tip">Aumenta la carga semanal de forma gradual para mantener la media de 7 días por debajo de 1,3× respecto a tus últimos 28 días.</string>
 </resources>

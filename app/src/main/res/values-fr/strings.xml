@@ -492,4 +492,72 @@
     <string name="health_connect_sync_all">Connecter et tout synchroniser</string>
     <string name="health_connect_synced_summary">%1$d mesures synchronisées depuis Health Connect</string>
     <string name="health_connect_granted_count">%1$d / %2$d métriques actives (FC repos, VFC, sommeil, SpO₂, VO₂ max, poids…)</string>
+    <string name="health_help_cd">Guide santé et tutoriels</string>
+    <string name="health_help_hub_title">Guide santé et tutoriels</string>
+    <string name="health_help_tab_measure">Comment mesurer</string>
+    <string name="health_help_tab_glossary">Comprendre chaque mesure</string>
+    <string name="health_help_how_to_measure_btn">Comment mesurer ?</string>
+    <string name="health_help_what_is">Qu\'est-ce que c\'est ?</string>
+    <string name="health_help_how_to_read">Comment l\'interpréter</string>
+    <string name="health_help_how_to_get">Calcul et conseils</string>
+    <string name="health_help_steps_title">Étape par étape</string>
+    <string name="health_help_mistakes_title">Erreurs à éviter</string>
+    <string name="health_help_why_title">Pourquoi c\'est utile</string>
+    <string name="health_help_open_measure_guide">Ouvrir le guide visuel de mesure</string>
+    <string name="health_help_ask_ai_metric">Expliquer ma valeur avec l\'Assistant</string>
+    <string name="health_help_ask_ai_metric_prompt">Explique-moi %1$s simplement en fonction de mon profil et de mes données actuelles.</string>
+    <string name="health_help_group_body">Composition corporelle</string>
+    <string name="health_help_group_cardio">Cardiovasculaire et récupération</string>
+    <string name="measure_tab_waist">Taille</string>
+    <string name="measure_waist_steps">1. Tenez-vous détendu, pieds joints, et expirez normalement.\n2. Placez un mètre ruban souple horizontalement au niveau du nombril.\n3. Ajustez contre la peau sans serrer.</string>
+    <string name="measure_waist_mistakes">• Ne rentrez pas le ventre et ne retenez pas votre souffle.\n• Mesurez le matin à jeun pour plus de régularité.</string>
+    <string name="measure_waist_why">Le tour de taille est l\'indicateur le plus fiable de la graisse viscérale autour des organes.</string>
+    <string name="measure_tab_neck">Cou</string>
+    <string name="measure_neck_steps">1. Regardez droit devant avec les épaules détendues.\n2. Placez le ruban juste sous le larynx (pomme d\'Adam).\n3. Laissez le ruban incliné légèrement vers le bas à l\'avant.</string>
+    <string name="measure_neck_mistakes">• Ne levez pas le menton et ne contractez pas le cou.\n• Ne serrez pas le ruban sur la gorge.</string>
+    <string name="measure_neck_why">Avec la taille et la stature, le cou permet à la formule U.S. Navy de distinguer la carrure de la masse grasse.</string>
+    <string name="measure_tab_hip">Hanches</string>
+    <string name="measure_hip_steps">1. Tenez-vous droit, pieds joints.\n2. Placez le ruban horizontalement à l\'endroit le plus large des fessiers.\n3. Vérifiez dans un miroir qu\'il reste bien horizontal.</string>
+    <string name="measure_hip_mistakes">• Ne mesurez pas par-dessus des vêtements épais.\n• Évitez l\'os du bassin si le point le plus large est plus bas.</string>
+    <string name="measure_hip_why">Sert au rapport Taille/Hanches (WHR) et est requis par la formule U.S. Navy pour les femmes.</string>
+    <string name="measure_tab_rhr">FC repos</string>
+    <string name="measure_rhr_steps">1. Mesurez au réveil, encore allongé et calme.\n2. Portez votre bracelet la nuit ou comptez le pouls 30 secondes × 2.\n3. Notez-la dans Santé → Mesures → Resting Heart Rate.</string>
+    <string name="measure_rhr_mistakes">• Ne mesurez pas après le café, le stress ou la marche.\n• Un pic isolé après une mauvaise nuit est normal : suivez la moyenne sur 7 jours.</string>
+    <string name="measure_rhr_why">La FC au repos permet d\'estimer votre VO₂ max, vos zones Karvonen et votre récupération.</string>
+    <string name="help_bf_what" formatted="false">Le pourcentage de votre poids total constitué de masse grasse, distinct du muscle, des os, des organes et de l\'eau.</string>
+    <string name="help_bf_read" formatted="false">Hommes : Athlétique 6–13%, Fitness 14–17%, Acceptable 18–24%, Élevé ≥25%.\nFemmes : Athlétique 14–20%, Fitness 21–24%, Acceptable 25–31%, Élevé ≥32%.</string>
+    <string name="help_bf_tip">Estimé par U.S. Navy (ou RFM avec taille et stature). Bien plus juste que l\'IMC pour les personnes musclées.</string>
+    <string name="help_lean_what">La masse maigre regroupe tout sauf la graisse (muscles, os, organes, eau). La masse grasse est le poids de graisse en kg.</string>
+    <string name="help_lean_read">En musculation ou perte de poids, l\'objectif est de préserver ou d\'augmenter la masse maigre tout en réduisant la graisse.</string>
+    <string name="help_lean_tip" formatted="false">Calculé automatiquement (Poids × (1 − % Graisse)) dès que le % de masse grasse est disponible.</string>
+    <string name="help_ffmi_what">L\'indice de masse non grasse mesure votre masse musculaire par rapport à votre taille (comme un IMC du muscle).</string>
+    <string name="help_ffmi_read">Hommes : Moyen 18–20, Athlétique 22–24, Supérieur &gt;24.\nFemmes : Moyen 14–15,5, Athlétique 17–19, Supérieur &gt;19.</string>
+    <string name="help_ffmi_tip">Formule : Masse Maigre ÷ Stature² (m). Confirme si un IMC élevé provient du muscle.</string>
+    <string name="help_whtr_what">Le rapport Taille/Stature compare votre tour de taille à votre hauteur pour évaluer l\'adiposité centrale.</string>
+    <string name="help_whtr_read">Gardez votre tour de taille sous la moitié de votre stature (&lt; 0,50).\n• &lt; 0,40 Faible · 0,40–0,49 Sain · 0,50–0,59 Modéré · ≥ 0,60 Élevé.</string>
+    <string name="help_whtr_tip">Formule : Tour de taille (cm) ÷ Stature (cm). Recommandé par les recommandations NICE.</string>
+    <string name="help_whr_what">Le rapport Taille/Hanches indique la répartition des graisses entre le ventre et les hanches.</string>
+    <string name="help_whr_read">Seuils sains (OMS) : &lt; 0,90 chez l\'homme, &lt; 0,80 chez la femme.</string>
+    <string name="help_whr_tip">Formule : Taille (cm) ÷ Hanches (cm). Renseignez le tour de hanches dans le profil.</string>
+    <string name="help_bmr_what">Le métabolisme basal est l\'énergie brûlée chaque jour au repos complet pour maintenir les fonctions vitales.</string>
+    <string name="help_bmr_read">La plupart des adultes se situent entre 1 300 et 2 200 kcal/jour. Plus de muscle augmente le métabolisme basal.</string>
+    <string name="help_bmr_tip" formatted="false">Utilise Katch-McArdle (via la masse maigre) si le % de graisse est connu, sinon Mifflin-St Jeor.</string>
+    <string name="help_bmi_what">L\'IMC est un ratio simple poids/taille utilisé comme dépistage général.</string>
+    <string name="help_bmi_read">Maigreur &lt;18,5 · Normal 18,5–24,9 · Surpoids 25–29,9 · Obésité ≥30.</string>
+    <string name="help_bmi_tip">L\'IMC ne distingue pas le muscle de la graisse. OpenSanum signale automatiquement si un IMC élevé reflète surtout du muscle.</string>
+    <string name="help_cardiomet_what">Un score sur 100 combinant la FC au repos, le VO₂ max et le rapport Taille/Stature.</string>
+    <string name="help_cardiomet_read">80–100 Optimal · 65–79 Bon · 45–64 Modéré · &lt;45 Attention.</string>
+    <string name="help_cardiomet_tip">Nécessite au moins 2 des 3 piliers. Améliorer un seul pilier fait progresser le score.</string>
+    <string name="help_vo2_what">Le volume maximal d\'oxygène utilisable à l\'effort intense — la référence de capacité aérobie et de longévité.</string>
+    <string name="help_vo2_read">Plus c\'est élevé, mieux c\'est : 35–45 est souvent Bon/Passable et &gt;50 Excellent/Supérieur selon l\'âge et le sexe.</string>
+    <string name="help_vo2_tip">Utilise la mesure du wearable si présente, ou l\'estime via Uth–Sørensen : 15,3 × (FCmax ÷ FCrepos).</string>
+    <string name="help_zones_what">Cinq zones de fréquence cardiaque (Z1 Récupération à Z5 Pic) adaptées à vos propres FC repos et FC max.</string>
+    <string name="help_zones_read" formatted="false">Z2 (60–70% HRR) développe l\'endurance de base ; Z4 (80–90% HRR) le seuil. Touchez une zone pour voir son rôle.</string>
+    <string name="help_zones_tip">Calculées par Karvonen avec votre âge (Tanaka FCmax) et votre FC repos moyenne sur 7 jours.</string>
+    <string name="help_hrv_what">La VFC (RMSSD) mesure les variations en millisecondes entre les battements, reflétant la récupération du système nerveux.</string>
+    <string name="help_hrv_read" formatted="false">Au-dessus de votre base 60j = Optimal/Équilibré. En dessous = Tendu/Fatigué. Un CV% faible indique une bonne stabilité.</string>
+    <string name="help_hrv_tip">Comparez votre moyenne sur 7j à votre propre base sur 60j plutôt qu\'aux valeurs d\'autres personnes.</string>
+    <string name="help_acwr_what">Le ratio Charge aiguë:chronique compare votre charge des 7 derniers jours à votre moyenne des 28 derniers jours.</string>
+    <string name="help_acwr_read">0,80–1,30 est la zone optimale. &lt;0,80 Sous-charge · 1,31–1,50 Prudence · &gt;1,50 Surcharge.</string>
+    <string name="help_acwr_tip">Augmentez l\'effort progressivement pour garder la charge sur 7j sous ~1,3× votre habitude sur 28j.</string>
 </resources>

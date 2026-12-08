@@ -492,4 +492,72 @@
     <string name="health_connect_sync_all">Collega e sincronizza tutto</string>
     <string name="health_connect_synced_summary">Sincronizzate %1$d letture da Health Connect</string>
     <string name="health_connect_granted_count">%1$d / %2$d metriche attive (FC riposo, HRV, sonno, SpO₂, VO₂ max, peso…)</string>
+    <string name="health_help_cd">Guida e tutorial salute</string>
+    <string name="health_help_hub_title">Guida e tutorial salute</string>
+    <string name="health_help_tab_measure">Come misurare</string>
+    <string name="health_help_tab_glossary">Cosa significa ogni dato</string>
+    <string name="health_help_how_to_measure_btn">Come si misura?</string>
+    <string name="health_help_what_is">Cos\'è?</string>
+    <string name="health_help_how_to_read">Come interpretarlo</string>
+    <string name="health_help_how_to_get">Calcolo e consigli</string>
+    <string name="health_help_steps_title">Passo dopo passo</string>
+    <string name="health_help_mistakes_title">Errori da evitare</string>
+    <string name="health_help_why_title">Perché conta</string>
+    <string name="health_help_open_measure_guide">Apri guida visiva alle misure</string>
+    <string name="health_help_ask_ai_metric">Spiega il mio valore con l\'Assistente</string>
+    <string name="health_help_ask_ai_metric_prompt">Spiegami %1$s in parole semplici in base al mio profilo e ai miei dati attuali.</string>
+    <string name="health_help_group_body">Composizione corporea</string>
+    <string name="health_help_group_cardio">Cardiovascolare e recupero</string>
+    <string name="measure_tab_waist">Vita</string>
+    <string name="measure_waist_steps">1. Resta rilassato in piedi con i piedi uniti ed espira normalmente.\n2. Avvolgi un metro morbido orizzontalmente all\'altezza dell\'ombelico.\n3. Tieni il metro aderente senza comprimere la pelle.</string>
+    <string name="measure_waist_mistakes">• Non trattenere il respiro né tirare in dentro l\'addome.\n• Misura al mattino a digiuno per avere dati coerenti.</string>
+    <string name="measure_waist_why">La circonferenza vita è l\'indicatore più semplice e affidabile del grasso viscerale.</string>
+    <string name="measure_tab_neck">Collo</string>
+    <string name="measure_neck_steps">1. Guarda dritto davanti con le spalle rilassate.\n2. Posiziona il metro appena sotto la laringe (pomo d\'Adamo).\n3. Lascia il metro leggermente inclinato verso il basso davanti.</string>
+    <string name="measure_neck_mistakes">• Non alzare il mento e non tendere i muscoli del collo.\n• Non stringere il metro.</string>
+    <string name="measure_neck_why">Insieme a vita e altezza aiuta la formula U.S. Navy a distinguere la struttura muscolare dal grasso.</string>
+    <string name="measure_tab_hip">Fianchi</string>
+    <string name="measure_hip_steps">1. Resta dritto con i piedi uniti.\n2. Avvolgi il metro orizzontalmente nel punto più ampio dei glutei.\n3. Controlla allo specchio che resti ben orizzontale.</string>
+    <string name="measure_hip_mistakes">• Non misurare sopra abiti spessi.\n• Non posizionarlo sull\'osso del bacino se il punto più largo è più in basso.</string>
+    <string name="measure_hip_why">Serve per il rapporto Vita/Fianchi (WHR) ed è necessaria per la formula U.S. Navy nelle donne.</string>
+    <string name="measure_tab_rhr">FC riposo</string>
+    <string name="measure_rhr_steps">1. Misurala appena sveglio, ancora sdraiato e calmo.\n2. Indossa il wearable di notte o conta i battiti al polso/collo per 30 secondi × 2.\n3. Salvala in Salute → Dati → Resting Heart Rate.</string>
+    <string name="measure_rhr_mistakes">• Non misurare dopo caffè, stress o movimento.\n• Un picco isolato dopo poco sonno è normale: guarda la media a 7 giorni.</string>
+    <string name="measure_rhr_why">La FC a riposo permette di stimare il VO₂ max, le zone Karvonen e il recupero.</string>
+    <string name="help_bf_what" formatted="false">La percentuale del tuo peso totale composta da massa grassa, separata da muscoli, ossa, organi e acqua.</string>
+    <string name="help_bf_read" formatted="false">Uomini: Atletico 6–13%, Fitness 14–17%, Accettabile 18–24%, Alto ≥25%.\nDonne: Atletico 14–20%, Fitness 21–24%, Accettabile 25–31%, Alto ≥32%.</string>
+    <string name="help_bf_tip">Stimata con la formula U.S. Navy (o RFM se inserisci solo vita e altezza). Molto più accurata dell\'IMC per chi ha muscolatura.</string>
+    <string name="help_lean_what">La massa magra è tutto tranne il grasso (muscoli, ossa, organi, acqua). La massa grassa è il peso totale di grasso in kg.</string>
+    <string name="help_lean_read">Con allenamento di forza o dimagrimento si punta a mantenere o aumentare la massa magra mentre scende il grasso.</string>
+    <string name="help_lean_tip" formatted="false">Calcolata automaticamente come Peso × (1 − % Grasso).</string>
+    <string name="help_ffmi_what">L\'indice di massa priva di grasso misura la quantità di muscolo rispetto all\'altezza.</string>
+    <string name="help_ffmi_read">Uomini: Media 18–20, Atletico 22–24, Superiore &gt;24.\nDonne: Media 14–15,5, Atletico 17–19, Superiore &gt;19.</string>
+    <string name="help_ffmi_tip">Formula: Massa Magra ÷ Altezza² (m). Conferma se un IMC alto dipende dai muscoli.</string>
+    <string name="help_whtr_what">Il rapporto Vita/Altezza confronta la vita con la statura per valutare il grasso centrale (viscerale).</string>
+    <string name="help_whtr_read">Mantieni la vita sotto la metà della tua altezza (&lt; 0,50).\n• &lt; 0,40 Basso · 0,40–0,49 Sano · 0,50–0,59 Moderato · ≥ 0,60 Alto.</string>
+    <string name="help_whtr_tip">Formula: Vita (cm) ÷ Altezza (cm). Consigliato dalle linee guida NICE come indicatore migliore dell\'IMC.</string>
+    <string name="help_whr_what">Il rapporto Vita/Fianchi mostra dove si accumula il grasso tra addome e fianchi.</string>
+    <string name="help_whr_read">Soglie sane (OMS): &lt; 0,90 uomini, &lt; 0,80 donne.</string>
+    <string name="help_whr_tip">Formula: Vita (cm) ÷ Fianchi (cm). Inserisci la circonferenza fianchi nel profilo.</string>
+    <string name="help_bmr_what">Il metabolismo basale indica quante calorie consuma il corpo al giorno a riposo assoluto per le funzioni vitali.</string>
+    <string name="help_bmr_read">Per gli adulti in genere tra 1.300 e 2.200 kcal/giorno. Più massa muscolare aumenta il metabolismo basale.</string>
+    <string name="help_bmr_tip" formatted="false">Usa Katch-McArdle (su massa magra) quando è nota la % di grasso, altrimenti Mifflin-St Jeor.</string>
+    <string name="help_bmi_what">L\'IMC è un semplice rapporto peso/altezza usato come screening generale.</string>
+    <string name="help_bmi_read">Sottopeso &lt;18,5 · Normale 18,5–24,9 · Sovrappeso 25–29,9 · Obesità ≥30.</string>
+    <string name="help_bmi_tip">L\'IMC non distingue muscolo e grasso. OpenSanum segnala automaticamente quando sovrastima il grasso per via dei muscoli.</string>
+    <string name="help_cardiomet_what">Un punteggio 0–100 che combina FC a riposo, VO₂ max e rapporto Vita/Altezza.</string>
+    <string name="help_cardiomet_read">80–100 Ottimale · 65–79 Buono · 45–64 Moderato · &lt;45 Attenzione.</string>
+    <string name="help_cardiomet_tip">Richiede almeno 2 dei 3 pilastri. Migliorare qualsiasi pilastro fa salire il punteggio.</string>
+    <string name="help_vo2_what">Il massimo volume di ossigeno utilizzabile sotto sforzo: il parametro di riferimento per forma aerobica e longevità.</string>
+    <string name="help_vo2_read">Più alto è meglio: in genere 35–45 è Buono/Discreto e &gt;50 Eccellente/Superiore per età e sesso.</string>
+    <string name="help_vo2_tip">Usa il VO₂ max misurato dal wearable se disponibile, oppure lo stima con Uth–Sørensen: 15,3 × (FCmax ÷ FCriposo).</string>
+    <string name="help_zones_what">Cinque zone di allenamento (Z1 Recupero a Z5 Picco) calibrate sulla tua FC a riposo e massima.</string>
+    <string name="help_zones_read" formatted="false">Z2 (60–70% HRR) costruisce la base aerobica; Z4 (80–90% HRR) la soglia. Tocca una zona per i dettagli.</string>
+    <string name="help_zones_tip">Calcolate con Karvonen usando età (Tanaka FCmax) e media a 7 giorni della FC a riposo.</string>
+    <string name="help_hrv_what">La variabilità cardiaca (RMSSD) misura le variazioni in millisecondi tra battiti, riflettendo il recupero del sistema nervoso.</string>
+    <string name="help_hrv_read" formatted="false">Sopra la base 60g = Ottimale/Bilanciato. Sotto = Affaticato/Stanco. Un CV% basso indica stabilità.</string>
+    <string name="help_hrv_tip">Confronta la tua media a 7g con la tua linea base a 60g, non con i valori altrui.</string>
+    <string name="help_acwr_what">Il rapporto ACWR confronta il carico di allenamento degli ultimi 7 giorni con la media degli ultimi 28 giorni.</string>
+    <string name="help_acwr_read">0,80–1,30 è l\'intervallo ottimale. &lt;0,80 Sottocarico · 1,31–1,50 Cautela · &gt;1,50 Sovraccarico.</string>
+    <string name="help_acwr_tip">Aumenta il carico gradualmente per mantenere i 7 giorni sotto ~1,3× la media a 28 giorni.</string>
 </resources>
