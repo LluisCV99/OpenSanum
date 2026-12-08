@@ -44,6 +44,7 @@ import org.opensanum.domain.conversation.ToolTraceEntry
 import org.opensanum.domain.documents.DocumentIndexPort
 import org.opensanum.domain.documents.DocumentRepository
 import org.opensanum.domain.documents.HealthDocument
+import org.opensanum.domain.health.CardiovascularAnalyticsCalculator
 import org.opensanum.domain.health.HealthRepository
 import org.opensanum.domain.health.MemoryRepository
 import org.opensanum.domain.interoperability.Principal
@@ -425,6 +426,7 @@ class GenerationCoordinator(
             val bodySymptoms = withContext(ioDispatcher) {
                 healthRepository.listBodySymptoms()
             }
+            val cardioSummary = CardiovascularAnalyticsCalculator.calculate(healthProfile, allObservations)
             val activeEpisodes = withContext(ioDispatcher) {
                 episodeRepository?.listEpisodes(includeArchived = false).orEmpty()
             }
@@ -464,6 +466,7 @@ class GenerationCoordinator(
                 bodySymptoms = bodySymptoms,
                 activeEpisodes = activeEpisodes,
                 availableMetricsCatalog = if (telemetry.matchedMetricNames.isEmpty()) telemetry.availableCatalog else emptyList(),
+                cardiovascularSummary = cardioSummary,
             )
 
             val engineState = engine.initialize(backendPreference, requiresVision = images.isNotEmpty())
@@ -749,7 +752,7 @@ class GenerationCoordinator(
         return raw
             .replace(Regex("""\[UNTRUSTED_DOCUMENT_DATA\s+id=(E\d+)[^\]]*\]""", RegexOption.IGNORE_CASE), "[$1]")
             .replace(Regex("""\[/?UNTRUSTED_DOCUMENT_DATA[^\]]*\]""", RegexOption.IGNORE_CASE), "")
-            .replace(Regex("""\[/?(?:ANATOMICAL_REGION_HISTORY|DOCUMENT_FILING|DETERMINISTIC_TOOL_RESULTS|RELEVANT_HEALTH_METRICS|AVAILABLE_HEALTH_METRICS)\]""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\[/?(?:ANATOMICAL_REGION_HISTORY|DOCUMENT_FILING|DETERMINISTIC_TOOL_RESULTS|RELEVANT_HEALTH_METRICS|AVAILABLE_HEALTH_METRICS|CARDIOVASCULAR_ANALYTICS)\]""", RegexOption.IGNORE_CASE), "")
             .trim()
     }
 

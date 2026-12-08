@@ -29,13 +29,14 @@ object HealthTelemetrySelector {
     private val cardioKeywords = setOf(
         "hrv", "rmssd", "vfc", "cor", "corazon", "heart", "pulso", "pols", "pulsacions",
         "pulsaciones", "bpm", "rhr", "taquicardia", "bradicardia", "cardio", "coeur",
-        "herz", "cuore",
+        "herz", "cuore", "vo2", "karvonen", "zones", "cardiovascular", "cardiometabolic",
     )
 
     private val recoveryKeywords = setOf(
         "recuperacio", "recuperacion", "recovery", "estres", "stress", "esforc", "esfuerzo",
         "strain", "entreno", "entrenament", "entrenamiento", "workout", "exercici",
-        "ejercicio", "training", "trimp", "rendiment", "rendimiento",
+        "ejercicio", "training", "trimp", "rendiment", "rendimiento", "acwr", "carrega",
+        "carga", "load", "autonomic", "baseline", "anomalia", "anomaly",
     )
 
     private val oxygenTempKeywords = setOf(

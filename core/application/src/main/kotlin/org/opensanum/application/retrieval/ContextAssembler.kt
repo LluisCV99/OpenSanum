@@ -14,10 +14,12 @@ import org.opensanum.domain.health.BiologicalSex
 import org.opensanum.domain.health.BmrMethod
 import org.opensanum.domain.health.BodyFatMethod
 import org.opensanum.domain.health.BodySymptomEntry
+import org.opensanum.domain.health.CardiovascularSummary
 import org.opensanum.domain.health.HealthObservation
 import org.opensanum.domain.health.MedicationRecord
 import org.opensanum.domain.health.MemoryItem
 import org.opensanum.domain.health.UserHealthProfile
+import org.opensanum.domain.health.Vo2MaxSource
 import org.opensanum.domain.inference.HistoryMessageTurn
 import org.opensanum.domain.safety.ContextSecurityPolicy
 
@@ -54,18 +56,19 @@ object ContextAssembler {
         bodySymptoms: List<BodySymptomEntry> = emptyList(),
         activeEpisodes: List<ClinicalEpisode> = emptyList(),
         availableMetricsCatalog: List<String> = emptyList(),
+        cardiovascularSummary: CardiovascularSummary? = null,
     ): AssembledContext {
         val sb = StringBuilder()
 
         if (hasImages) {
             sb.appendLine(localizedImagingPrompt(targetLocale))
             sb.appendLine("- If [DOCUMENT_FILING] appears below, briefly confirm where the file was archived in the 3D Anatomical Atlas (or ask RIGHT vs LEFT if laterality is missing).")
-            sb.appendLine("- Never repeat internal wrapper tags like [UNTRUSTED_DOCUMENT_DATA], [ANATOMICAL_REGION_HISTORY], [DOCUMENT_FILING], [RELEVANT_HEALTH_METRICS], [AVAILABLE_HEALTH_METRICS], or [OTHER] in your answer; cite document excerpts using short aliases like [E1], [E2] or natural file titles.")
+            sb.appendLine("- Never repeat internal wrapper tags like [UNTRUSTED_DOCUMENT_DATA], [ANATOMICAL_REGION_HISTORY], [DOCUMENT_FILING], [RELEVANT_HEALTH_METRICS], [AVAILABLE_HEALTH_METRICS], [CARDIOVASCULAR_ANALYTICS], or [OTHER] in your answer; cite document excerpts using short aliases like [E1], [E2] or natural file titles.")
         } else {
             sb.appendLine(localizedClinicalPrompt(targetLocale))
             sb.appendLine("If the user asks you to record a new observation, medication, or personal memory note, emit: <tool_call>{\"name\":\"propose_health_record\",\"arguments\":{\"label\":\"...\",\"value\":\"...\",\"unit\":\"...\"}}</tool_call> (or propose_medication / propose_memory_fact). Never claim it is saved until the user confirms.")
             sb.appendLine("If [DOCUMENT_FILING] or [ANATOMICAL_REGION_HISTORY] appears below, confirm where attached files were filed (or ask RIGHT vs LEFT if needed) and review the listed anatomical documents and episodes.")
-            sb.appendLine("Never repeat internal wrapper tags like [UNTRUSTED_DOCUMENT_DATA], [ANATOMICAL_REGION_HISTORY], [DOCUMENT_FILING], [RELEVANT_HEALTH_METRICS], [AVAILABLE_HEALTH_METRICS], or [OTHER] in your answer; cite document excerpts using short aliases like [E1], [E2] or natural file titles.")
+            sb.appendLine("Never repeat internal wrapper tags like [UNTRUSTED_DOCUMENT_DATA], [ANATOMICAL_REGION_HISTORY], [DOCUMENT_FILING], [RELEVANT_HEALTH_METRICS], [AVAILABLE_HEALTH_METRICS], [CARDIOVASCULAR_ANALYTICS], or [OTHER] in your answer; cite document excerpts using short aliases like [E1], [E2] or natural file titles.")
         }
         if (evidenceSpans.isNotEmpty()) {
             sb.appendLine("- When referencing a document excerpt below, cite its exact alias like [E1], [E2]. Never invent citation IDs.")
@@ -131,6 +134,68 @@ object ContextAssembler {
             if (parts.isNotEmpty()) {
                 sb.appendLine("\n[PATIENT_PROFILE]")
                 parts.forEach { sb.appendLine("- $it") }
+            }
+        }
+        if (cardiovascularSummary != null && cardiovascularSummary.hasAnyMetric) {
+            val cardioParts = buildList {
+                cardiovascularSummary.cardiometabolicScore?.let { score ->
+                    val rating = cardiovascularSummary.cardiometabolicRating?.name?.lowercase(Locale.US).orEmpty()
+                    val pillarNames = cardiovascularSummary.cardiometabolicPillars.joinToString(", ") {
+                        "${it.pillar.name.lowercase(Locale.US)}:${it.score}"
+                    }
+                    add("Cardiometabolic score: $score/100 ($rating; pillars: $pillarNames)")
+                }
+                cardiovascularSummary.vo2Max?.let { vo2 ->
+                    val src = if (cardiovascularSummary.vo2MaxSource == Vo2MaxSource.MEASURED) "measured" else "estimated Uth-Sorensen"
+                    val cat = cardiovascularSummary.vo2MaxCategory?.name?.lowercase(Locale.US).orEmpty()
+                    val meta = listOf(src, cat).filter { it.isNotBlank() }.joinToString(", ")
+                    add("VO2 max: ${String.format(Locale.US, "%.1f", vo2)} mL/kg/min ($meta)")
+                }
+                cardiovascularSummary.restingHrBpm?.let { rhr ->
+                    val delta = cardiovascularSummary.restingHrDeltaBpm?.let { d ->
+                        val sign = if (d >= 0) "+" else ""
+                        " (${sign}${String.format(Locale.US, "%.1f", d)} bpm vs baseline)"
+                    }.orEmpty()
+                    add("Resting HR (7d): ${String.format(Locale.US, "%.0f", rhr)} bpm$delta")
+                }
+                if (cardiovascularSummary.karvonenZones.isNotEmpty()) {
+                    val z2 = cardiovascularSummary.karvonenZones.firstOrNull { it.zone == 2 }
+                    val z4 = cardiovascularSummary.karvonenZones.firstOrNull { it.zone == 4 }
+                    val zoneSummary = listOfNotNull(
+                        z2?.let { "Z2 aerobic ${it.minBpm}-${it.maxBpm} bpm" },
+                        z4?.let { "Z4 threshold ${it.minBpm}-${it.maxBpm} bpm" },
+                    ).joinToString(", ")
+                    add("HR max: ${cardiovascularSummary.maxHrBpm} bpm, HRR: ${cardiovascularSummary.heartRateReserveBpm} bpm ($zoneSummary)")
+                }
+                cardiovascularSummary.hrv7dAvgMs?.let { hrv7 ->
+                    val status = cardiovascularSummary.autonomicStatus?.name?.lowercase(Locale.US).orEmpty()
+                    val deltaPart = cardiovascularSummary.hrvDeltaPct?.let { d ->
+                        val sign = if (d >= 0) "+" else ""
+                        ", ${sign}${String.format(Locale.US, "%.1f", d)}% vs baseline"
+                    }.orEmpty()
+                    val cvPart = cardiovascularSummary.hrvCvPercent?.let { ", CV ${String.format(Locale.US, "%.1f", it)}%" }.orEmpty()
+                    val statusPart = if (status.isNotBlank()) " [$status]" else ""
+                    add("HRV (7d): ${String.format(Locale.US, "%.1f", hrv7)} ms$deltaPart$cvPart$statusPart")
+                }
+                cardiovascularSummary.acwr?.let { acwr ->
+                    val zone = cardiovascularSummary.acwrZone?.name?.lowercase(Locale.US).orEmpty()
+                    add("ACWR (7d:28d): ${String.format(Locale.US, "%.2f", acwr)} ($zone)")
+                }
+                if (cardiovascularSummary.anomalySignalsEvaluated > 0) {
+                    if (cardiovascularSummary.anomalyFlags.isEmpty()) {
+                        add("Physiological anomaly watch: NONE (${cardiovascularSummary.anomalySignalsEvaluated} signals within baseline)")
+                    } else {
+                        val flagged = cardiovascularSummary.anomalyFlags.joinToString(", ") {
+                            val sign = if (it.delta >= 0) "+" else ""
+                            "${it.signal.name.lowercase(Locale.US)} ($sign${String.format(Locale.US, "%.1f", it.delta)} ${it.unit})"
+                        }
+                        add("Physiological anomaly watch: ${cardiovascularSummary.anomalySeverity.name} — $flagged")
+                    }
+                }
+            }
+            if (cardioParts.isNotEmpty()) {
+                sb.appendLine("\n[CARDIOVASCULAR_ANALYTICS]")
+                cardioParts.forEach { sb.appendLine("- $it") }
             }
         }
         if (bodySymptoms.isNotEmpty()) {

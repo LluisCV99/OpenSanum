@@ -168,6 +168,7 @@ internal fun HealthScreen(
     var showAddSheet by remember { mutableStateOf(false) }
     var showEditProfileSheet by remember { mutableStateOf(false) }
     var showMeasurementGuideSheet by remember { mutableStateOf(false) }
+    var showCardioGuideSheet by remember { mutableStateOf(false) }
     var activeBodyRegion by remember { mutableStateOf<BodyRegion?>(null) }
     var wearableBusy by remember { mutableStateOf(false) }
     var showWearableFormatSheet by remember { mutableStateOf(false) }
@@ -283,6 +284,7 @@ internal fun HealthScreen(
                                 "Hip" to "cm",
                                 "Body Fat" to "%",
                                 "Blood Pressure" to "mmHg",
+                                "Resting Heart Rate" to "bpm",
                                 "Heart Rate" to "bpm",
                                 "Glucose" to "mg/dL",
                                 "Temperature" to "°C",
@@ -799,6 +801,12 @@ internal fun HealthScreen(
         )
     }
 
+    if (showCardioGuideSheet) {
+        CardiovascularGuideSheet(
+            onDismiss = { showCardioGuideSheet = false },
+        )
+    }
+
     if (showWearableFormatSheet) {
         ModalBottomSheet(
             onDismissRequest = { showWearableFormatSheet = false },
@@ -1233,6 +1241,48 @@ internal fun HealthScreen(
                                         reload()
                                         snackbarHostState.showSnackbar(snapshotSavedMsg)
                                     }
+                                },
+                                onAskAssistant = onAskAssistant,
+                            )
+                        }
+
+                        item {
+                            OpenSanumSectionEyebrow(
+                                text = stringResource(R.string.cardio_section_title),
+                                modifier = Modifier.padding(top = 4.dp),
+                                trailing = {
+                                    IconButton(
+                                        onClick = { showCardioGuideSheet = true },
+                                        modifier = Modifier.size(32.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Info,
+                                            contentDescription = stringResource(R.string.cardio_guide_cd),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                        item {
+                            CardiovascularDashboardCard(
+                                profile = profile,
+                                observations = observations,
+                                onImportWearable = { wearablePicker.launch(arrayOf("*/*")) },
+                                onOpenMetricChart = { targetLabel ->
+                                    selectedSourceFilter = "all"
+                                    selectedMetricFilter = null
+                                    visibleRecordLimit = 30
+                                    if (targetLabel != null) {
+                                        val match = observations.firstOrNull {
+                                            it.numericValue != null && it.label.equals(targetLabel, ignoreCase = true)
+                                        }
+                                        if (match != null) {
+                                            selectedChartLabel = match.label
+                                        }
+                                    }
+                                    tab = 1
                                 },
                                 onAskAssistant = onAskAssistant,
                             )
